@@ -1,4 +1,3 @@
-
 { lib, ... }:
 
 let
@@ -6,7 +5,6 @@ let
     "beszel"
     "forgejo"
     "netalertx"
-    "renovate"
     "unifi"
     "n8n"
     "garmin-bridge"
