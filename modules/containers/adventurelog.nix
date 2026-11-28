@@ -13,7 +13,7 @@ in
 
       # Upstream main build: 2026-10-24
       # Revision: 6b80516d5b9c5f675bbef56855bf4bdd711dbc45
-      image = "ghcr.io/seanmorley15/adventurelog-frontend:latest@sha256:74e3972ecbd2a9708af4996f22acb6cca8e2fabe1c91d5fe60f6510d2ca490ec";
+      image = "ghcr.io/seanmorley15/adventurelog-frontend:latest@sha256:f3f4642d8d09ebd04e23d54aa61f5892a5d6e20bd4285e34e1b761ee4935d23e";
 
       port = 8015;
       containerPort = 3000;
@@ -52,7 +52,7 @@ in
 
       # Upstream main build: 2026-10-24
       # Revision: 6b80516d5b9c5f675bbef56855bf4bdd711dbc45
-      image = "ghcr.io/seanmorley15/adventurelog-backend:latest@sha256:22447c533ed843287f1b578e7624d551b2770a75c4eefc4b69b7cfb91b6d5586";
+      image = "ghcr.io/seanmorley15/adventurelog-backend:latest@sha256:741a11ab16f53de555149f9750178873dd75b5ff1cb189fc6d55b577f26fbdc6";
 
       port = 8016;
       containerPort = 80;
