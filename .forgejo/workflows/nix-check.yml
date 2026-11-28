@@ -1,4 +1,3 @@
-
 name: NixOS configuration validation
 
 on:
@@ -30,6 +29,7 @@ jobs:
           git --version
           gitleaks version
           yq --version
+          trivy --version
 
       - name: Scan repository for secrets
         shell: bash
@@ -47,8 +47,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          shellcheck ci/check-sops.sh
-          shellcheck ci/check-impact.sh
+          shellcheck ci/*.sh
+          shellcheck .githooks/pre-commit
+          shellcheck .githooks/pre-push
 
       - name: Validate SOPS encryption and recipients
         shell: bash
@@ -78,7 +79,8 @@ jobs:
           set -euo pipefail
           deadnix --fail --no-lambda-pattern-names .
 
-      - name: Evaluate systems and analyze infrastructure impact
+      - name: Determine Git revisions
+        id: revisions
         shell: bash
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
@@ -106,7 +108,25 @@ jobs:
             exit 1
           fi
 
-          bash ci/check-impact.sh "$base" "$head" |
+          base=$(git rev-parse "${base}^{commit}")
+
+          echo "Base revision: $base"
+          echo "Head revision: $head"
+
+          {
+            echo "base=$base"
+            echo "head=$head"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Evaluate systems and analyze infrastructure impact
+        shell: bash
+        env:
+          BASE_REVISION: ${{ steps.revisions.outputs.base }}
+          HEAD_REVISION: ${{ steps.revisions.outputs.head }}
+        run: |
+          set -euo pipefail
+
+          bash ci/check-impact.sh "$BASE_REVISION" "$HEAD_REVISION" |
             tee /tmp/infrastructure-impact.txt
 
           if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
@@ -126,6 +146,59 @@ jobs:
             --no-build \
             --no-update-lock-file \
             --show-trace
+
+      - name: Scan changed container images with Trivy
+        shell: bash
+        env:
+          BASE_REVISION: ${{ steps.revisions.outputs.base }}
+          HEAD_REVISION: ${{ steps.revisions.outputs.head }}
+        run: |
+          set -euo pipefail
+
+          scan_dir=$(mktemp -d)
+          trap 'rm -rf -- "$scan_dir"' EXIT
+
+          inventory="$scan_dir/images.txt"
+          report_dir="$scan_dir/reports"
+
+          export TRIVY_CACHE_DIR="$scan_dir/cache"
+
+          # Determine which container images have changed.
+          bash ci/list-changed-images.sh \
+            "$BASE_REVISION" \
+            "$HEAD_REVISION" \
+            > "$inventory"
+
+          echo "=== Changed container images ==="
+
+          if [[ -s "$inventory" ]]; then
+            cat "$inventory"
+          else
+            echo "No changed container images."
+          fi
+
+          # Preserve scan status while publishing the report.
+          scan_status=0
+
+          bash ci/scan-container-images.sh \
+            "$inventory" \
+            "$report_dir" || scan_status=$?
+
+          # Publish the security report even if a scan failed.
+          if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+            {
+              echo
+              if [[ -f "$report_dir/summary.md" ]]; then
+                cat "$report_dir/summary.md"
+              else
+                echo "## Container vulnerability scan"
+                echo
+                echo "ERROR: Security report unavailable."
+              fi
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          exit "$scan_status"
 
       - name: Validation complete
         run: echo "All NixOS configurations passed validation."

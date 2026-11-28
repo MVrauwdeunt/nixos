@@ -27,6 +27,9 @@ let
     gitleaks
     sops
     shellcheck
+
+    # Container vulnerability scanning and SBOM generation.
+    trivy
   ];
 
   nixConfig = pkgs.writeTextDir "etc/nix/nix.conf" ''
@@ -39,7 +42,7 @@ let
 in
 pkgs.dockerTools.buildLayeredImage {
   name = "brokkr-ci";
-  tag = "1.1.0";
+  tag = "1.2.0";
 
   contents = tools ++ [
     nixConfig
