@@ -1,4 +1,3 @@
-
 { inputs, ... }:
 
 {
@@ -31,6 +30,12 @@
         mode = "0400";
 
         restartUnits = [ "forgejo-runner.service" ];
+      };
+
+      "renovate-token" = {
+        owner = "root";
+        group = "root";
+        mode = "0400";
       };
     };
   };

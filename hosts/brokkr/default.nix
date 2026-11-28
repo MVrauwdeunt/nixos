@@ -1,4 +1,3 @@
-
 { lib, ... }:
 
 {
@@ -8,6 +7,7 @@
     ./tailscale.nix
     ./podman.nix
     ./forgejo-runner.nix
+    ./renovate.nix
   ];
 
   # Allow the administrator to deploy locally built store paths.
