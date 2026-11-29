@@ -1,4 +1,3 @@
-
 name: Container security audit
 
 on:
@@ -28,18 +27,30 @@ jobs:
           jq --version
           git --version
 
-      - name: Run full container vulnerability audit
+      - name: Prepare audit workspace
         shell: bash
         run: |
           set -euo pipefail
 
           scan_dir=$(mktemp -d)
-          trap 'rm -rf -- "$scan_dir"' EXIT
 
-          inventory="$scan_dir/images.txt"
-          report_dir="$scan_dir/reports"
+          mkdir -p "$scan_dir/artifact/reports"
+          mkdir -p "$scan_dir/cache"
 
-          export TRIVY_CACHE_DIR="$scan_dir/cache"
+          echo "AUDIT_DIR=$scan_dir" >> "$GITHUB_ENV"
+          echo "TRIVY_CACHE_DIR=$scan_dir/cache" >> "$GITHUB_ENV"
+
+      - name: Run full container vulnerability audit
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          artifact_dir="$AUDIT_DIR/artifact"
+          inventory="$artifact_dir/images.txt"
+          report_dir="$artifact_dir/reports"
+
+          started_at=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
+          revision=$(git rev-parse HEAD)
 
           # Generate inventory from the current main revision.
           bash ci/list-container-images.sh HEAD > "$inventory"
@@ -52,7 +63,7 @@ jobs:
           image_count=$(wc -l < "$inventory")
 
           echo "=== Container inventory ==="
-          echo "Revision: $(git rev-parse HEAD)"
+          echo "Revision: $revision"
           echo "Images selected: $image_count"
           cat "$inventory"
 
@@ -63,13 +74,50 @@ jobs:
             "$inventory" \
             "$report_dir" || scan_status=$?
 
+          finished_at=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
+
+          # Count successfully generated JSON reports.
+          report_count=$(find "$report_dir" \
+            -maxdepth 1 \
+            -type f \
+            -name '*.json' |
+            wc -l)
+
+          trivy_version=$(trivy --version | sed -n '1p')
+
+          # Record audit metadata.
+          jq -n \
+            --arg revision "$revision" \
+            --arg branch "main" \
+            --arg run_id "${GITHUB_RUN_ID:-unknown}" \
+            --arg run_attempt "${GITHUB_RUN_ATTEMPT:-unknown}" \
+            --arg started_at "$started_at" \
+            --arg finished_at "$finished_at" \
+            --arg trivy_version "$trivy_version" \
+            --argjson images_selected "$image_count" \
+            --argjson reports_generated "$report_count" \
+            --argjson scan_exit_code "$scan_status" \
+            '{
+              revision: $revision,
+              branch: $branch,
+              run_id: $run_id,
+              run_attempt: $run_attempt,
+              started_at: $started_at,
+              finished_at: $finished_at,
+              trivy_version: $trivy_version,
+              platform: "linux/amd64",
+              images_selected: $images_selected,
+              reports_generated: $reports_generated,
+              scan_exit_code: $scan_exit_code
+            }' > "$artifact_dir/metadata.json"
+
           # Publish the report regardless of scan status.
           if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
             {
               echo "# Full container security audit"
               echo
-              echo "Revision: $(git rev-parse HEAD)"
-              echo "Scan date: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+              echo "Revision: $revision"
+              echo "Scan date: $finished_at"
               echo
 
               if [[ -f "$report_dir/summary.md" ]]; then
@@ -81,6 +129,24 @@ jobs:
           fi
 
           exit "$scan_status"
+
+      - name: Upload security audit results
+        if: ${{ always() && env.AUDIT_DIR != '' }}
+        uses: https://code.forgejo.org/forgejo/upload-artifact@v4
+        with:
+          name: security-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.AUDIT_DIR }}/artifact/
+          retention-days: 30
+          if-no-files-found: error
+          compression-level: 6
+
+      - name: Clean up audit workspace
+        if: ${{ always() && env.AUDIT_DIR != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          rm -rf -- "${AUDIT_DIR:?}"
 
       - name: Security audit complete
         run: echo "All container image scans completed successfully."
