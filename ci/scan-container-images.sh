@@ -53,6 +53,7 @@ while IFS= read -r image || [[ -n "$image" ]]; do
     if env -u GITHUB_TOKEN trivy image \
         --cache-dir "$cache_dir" \
         --image-src remote \
+        --timeout 15m \
         --platform linux/amd64 \
         --scanners vuln \
         --severity HIGH,CRITICAL \
