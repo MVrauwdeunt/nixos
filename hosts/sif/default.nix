@@ -1,5 +1,5 @@
-
 { modulesPath, ... }:
+
 {
   imports = [
     (modulesPath + "/virtualisation/proxmox-lxc.nix")
@@ -10,8 +10,15 @@
     ./networking.nix
     ./sops.nix
     ../../modules/tailscale-services.nix
+    ../../modules/services/sbom-importer.nix
     ./apps.nix
   ];
+
+  services.sbom-importer = {
+    enable = true;
+    interval = "15min";
+    timer.enable = false;
+  };
 
   # apps.beszel-agent.enable = true;
 }
