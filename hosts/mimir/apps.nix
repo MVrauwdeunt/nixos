@@ -14,7 +14,7 @@ let
     "slskd"
     "lidify"
     "profilarr"
-    "newtarr"
+    "houndarr"
     "gluetun"
     "arr-dashboard"
   ];
