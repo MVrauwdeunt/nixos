@@ -9,7 +9,7 @@ in
     (import ./common.nix {
       name = "pdf";
 
-      image = "docker.stirlingpdf.com/stirlingtools/stirling-pdf:3.2.2@sha256:c6872dd056b0046a14c5de1e9970283e7f1e1ff685bb08090c6b37a231127d31";
+      image = "ghcr.io/stirling-tools/stirling-pdf:3.2.2@sha256:c6872dd056b0046a14c5de1e9970283e7f1e1ff685bb08090c6b37a231127d31";
 
       port = 8080;
       bindAddress = "0.0.0.0";
