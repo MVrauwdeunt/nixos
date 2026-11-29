@@ -31,7 +31,7 @@ in {
   options.apps.forgejo = {
     image = lib.mkOption {
       type = lib.types.str;
-      default = "codeberg.org/forgejo/forgejo:17.0.0@sha256:06d38310de496a10186d952bdad5ca764c153c8023ede8dfa0944c79a1dc5412";
+      default = "codeberg.org/forgejo/forgejo:17.0.2@sha256:879f4f10a98e3e167b32cde5f7ae3af0163d50bfacf567559a27a0e95a95670c";
     };
     sshPort = lib.mkOption { type = lib.types.port; default = 2222; };
     tailscale.tcpPorts = lib.mkOption {
