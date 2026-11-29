@@ -50,6 +50,7 @@ while IFS= read -r image || [[ -n "$image" ]]; do
     echo "=== Scanning $image ==="
 
     # Prevent Forgejo credentials from being used for GHCR authentication.
+    # Include all detected packages for subsequent SBOM generation.
     if env -u GITHUB_TOKEN trivy image \
         --cache-dir "$cache_dir" \
         --image-src remote \
@@ -57,6 +58,7 @@ while IFS= read -r image || [[ -n "$image" ]]; do
         --platform linux/amd64 \
         --scanners vuln \
         --severity HIGH,CRITICAL \
+        --list-all-pkgs \
         --exit-code 0 \
         --skip-version-check \
         --no-progress \

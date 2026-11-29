@@ -35,6 +35,7 @@ jobs:
           scan_dir=$(mktemp -d)
 
           mkdir -p "$scan_dir/artifact/reports"
+          mkdir -p "$scan_dir/artifact/sbom"
           mkdir -p "$scan_dir/cache"
 
           echo "AUDIT_DIR=$scan_dir" >> "$GITHUB_ENV"
@@ -48,6 +49,7 @@ jobs:
           artifact_dir="$AUDIT_DIR/artifact"
           inventory="$artifact_dir/images.txt"
           report_dir="$artifact_dir/reports"
+          sbom_dir="$artifact_dir/sbom"
 
           started_at=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
           revision=$(git rev-parse HEAD)
@@ -74,6 +76,13 @@ jobs:
             "$inventory" \
             "$report_dir" || scan_status=$?
 
+          # Generate SBOMs from available vulnerability reports.
+          sbom_status=0
+
+          bash ci/generate-sboms.sh \
+            "$report_dir" \
+            "$sbom_dir" || sbom_status=$?
+
           finished_at=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
 
           # Count successfully generated JSON reports.
@@ -81,6 +90,13 @@ jobs:
             -maxdepth 1 \
             -type f \
             -name '*.json' |
+            wc -l)
+
+          # Count successfully generated SBOMs.
+          sbom_count=$(find "$sbom_dir" \
+            -maxdepth 1 \
+            -type f \
+            -name '*.cdx.json' |
             wc -l)
 
           trivy_version=$(trivy --version | sed -n '1p')
@@ -96,7 +112,9 @@ jobs:
             --arg trivy_version "$trivy_version" \
             --argjson images_selected "$image_count" \
             --argjson reports_generated "$report_count" \
+            --argjson sboms_generated "$sbom_count" \
             --argjson scan_exit_code "$scan_status" \
+            --argjson sbom_exit_code "$sbom_status" \
             '{
               revision: $revision,
               branch: $branch,
@@ -108,10 +126,12 @@ jobs:
               platform: "linux/amd64",
               images_selected: $images_selected,
               reports_generated: $reports_generated,
-              scan_exit_code: $scan_exit_code
+              sboms_generated: $sboms_generated,
+              scan_exit_code: $scan_exit_code,
+              sbom_exit_code: $sbom_exit_code
             }' > "$artifact_dir/metadata.json"
 
-          # Publish the report regardless of scan status.
+          # Publish reports regardless of scan or conversion status.
           if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
             {
               echo "# Full container security audit"
@@ -125,10 +145,25 @@ jobs:
               else
                 echo "ERROR: Security report unavailable."
               fi
+
+              echo
+
+              if [[ -f "$sbom_dir/summary.md" ]]; then
+                cat "$sbom_dir/summary.md"
+              else
+                echo "ERROR: SBOM report unavailable."
+              fi
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
-          exit "$scan_status"
+          # Fail on technical scan or conversion errors.
+          if [[ "$scan_status" -ne 0 ||
+                "$sbom_status" -ne 0 ||
+                "$report_count" -ne "$image_count" ||
+                "$sbom_count" -ne "$report_count" ]]; then
+            echo "ERROR: Security audit incomplete."
+            exit 1
+          fi
 
       - name: Upload security audit results
         if: ${{ always() && env.AUDIT_DIR != '' }}
@@ -149,4 +184,6 @@ jobs:
           rm -rf -- "${AUDIT_DIR:?}"
 
       - name: Security audit complete
-        run: echo "All container image scans completed successfully."
+        run: |
+          echo "All container image scans completed successfully."
+          echo "All CycloneDX SBOMs generated successfully."
