@@ -49,7 +49,8 @@ while IFS= read -r image || [[ -n "$image" ]]; do
 
     echo "=== Scanning $image ==="
 
-    if trivy image \
+    # Prevent Forgejo credentials from being used for GHCR authentication.
+    if env -u GITHUB_TOKEN trivy image \
         --cache-dir "$cache_dir" \
         --image-src remote \
         --platform linux/amd64 \
@@ -94,7 +95,6 @@ while IFS= read -r image || [[ -n "$image" ]]; do
 
         echo "ERROR: Scan failed for $image" >&2
     fi
-
 done < "$image_list"
 
 # Append aggregate scan statistics.
