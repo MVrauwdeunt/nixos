@@ -7,7 +7,7 @@ let
   runtimeDir = "/run/user/1001";
   podmanSocket = "${runtimeDir}/forgejo-podman.sock";
 
-  ciImage = "forgejo.fiordland-gar.ts.net/zanbee/brokkr-ci@sha256:8815a0ae878d94ce4a301854089cb85fdff5b4d2c4bda6736c547a5f1ef326c1";
+  ciImage = "forgejo.fiordland-gar.ts.net/zanbee/brokkr-ci@sha256:16cb718f45d7efdaab11e8a385781d4119232561ad4283f57cc1eccb54b56752";
 
   runnerConfig = pkgs.writeText "forgejo-runner.yaml" ''
     log:

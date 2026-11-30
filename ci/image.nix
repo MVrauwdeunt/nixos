@@ -1,4 +1,3 @@
-
 { pkgs }:
 
 let
@@ -28,6 +27,9 @@ let
     sops
     shellcheck
 
+    # Vulnerability delta analysis and security policy evaluation.
+    python3
+
     # Container vulnerability scanning and SBOM generation.
     trivy
   ];
@@ -42,7 +44,7 @@ let
 in
 pkgs.dockerTools.buildLayeredImage {
   name = "brokkr-ci";
-  tag = "1.2.0";
+  tag = "1.3.0";
 
   contents = tools ++ [
     nixConfig
