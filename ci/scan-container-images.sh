@@ -11,9 +11,15 @@ fi
 image_list="$1"
 report_dir="$2"
 cache_dir="${TRIVY_CACHE_DIR:-$HOME/.cache/trivy}"
+freeze_db="${TRIVY_FREEZE_DB:-0}"
 
 if [[ ! -f "$image_list" ]]; then
     echo "ERROR: Image inventory not found." >&2
+    exit 1
+fi
+
+if [[ "$freeze_db" != "0" && "$freeze_db" != "1" ]]; then
+    echo "ERROR: TRIVY_FREEZE_DB must be 0 or 1." >&2
     exit 1
 fi
 
@@ -27,6 +33,8 @@ failed=0
 total_high=0
 total_critical=0
 
+db_args=()
+
 # Initialize the Markdown report.
 cat > "$summary" <<'EOF'
 # Container vulnerability scan
@@ -34,6 +42,46 @@ cat > "$summary" <<'EOF'
 | Image | HIGH | CRITICAL | Scan status |
 |---|---:|---:|---|
 EOF
+
+# Prepare a shared database snapshot for comparative scans.
+# Do not download databases when the inventory is empty.
+if [[ "$freeze_db" == "1" ]] && grep -q '[^[:space:]]' "$image_list"; then
+    echo "=== Preparing frozen Trivy databases ==="
+
+    echo "Downloading vulnerability database..."
+
+    if ! env -u GITHUB_TOKEN trivy image \
+        --cache-dir "$cache_dir" \
+        --timeout 15m \
+        --skip-version-check \
+        --no-progress \
+        --download-db-only; then
+
+        echo "ERROR: Vulnerability database download failed." >&2
+        exit 1
+    fi
+
+    echo "Downloading Java database..."
+
+    if ! env -u GITHUB_TOKEN trivy image \
+        --cache-dir "$cache_dir" \
+        --timeout 15m \
+        --skip-version-check \
+        --no-progress \
+        --download-java-db-only; then
+
+        echo "ERROR: Java database download failed." >&2
+        exit 1
+    fi
+
+    db_args=(
+        --skip-db-update
+        --skip-java-db-update
+    )
+
+    echo "Database snapshot prepared."
+    echo "Database updates disabled for subsequent scans."
+fi
 
 # Scan each image independently.
 while IFS= read -r image || [[ -n "$image" ]]; do
@@ -53,6 +101,7 @@ while IFS= read -r image || [[ -n "$image" ]]; do
     # Include all detected packages for subsequent SBOM generation.
     if env -u GITHUB_TOKEN trivy image \
         --cache-dir "$cache_dir" \
+        "${db_args[@]}" \
         --image-src remote \
         --timeout 15m \
         --platform linux/amd64 \
@@ -110,6 +159,7 @@ cat >> "$summary" <<EOF
 - Failed scans: $failed
 - HIGH findings: $total_high
 - CRITICAL findings: $total_critical
+- Database freeze: $freeze_db
 EOF
 
 echo

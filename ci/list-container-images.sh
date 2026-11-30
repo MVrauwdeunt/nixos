@@ -16,13 +16,21 @@ image_pattern='(docker\.io|ghcr\.io|lscr\.io|codeberg\.org|docker\.stirlingpdf\.
 # Validate the requested Git revision.
 git rev-parse --verify "${revision}^{commit}" >/dev/null
 
-# Extract image references and remove duplicates.
-git grep \
-    --no-color \
-    -h \
-    --only-matching \
-    --extended-regexp \
-    "$image_pattern" \
-    "$revision" \
-    -- '*.nix' |
-    sort -u
+# Git grep returns 1 when no references are found.
+# An empty inventory is valid, but other errors must propagate.
+{
+    grep_status=0
+
+    git grep \
+        --no-color \
+        -h \
+        --only-matching \
+        --extended-regexp \
+        "$image_pattern" \
+        "$revision" \
+        -- '*.nix' || grep_status=$?
+
+    if [[ "$grep_status" -gt 1 ]]; then
+        exit "$grep_status"
+    fi
+} | sort -u
