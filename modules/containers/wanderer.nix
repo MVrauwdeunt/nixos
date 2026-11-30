@@ -11,7 +11,7 @@ in
     (import ./common.nix {
       name = "wanderer";
 
-      image = "docker.io/flomp/wanderer-web:v0.21.1@sha256:e57900a59a746d6f1cab3f191a54a5760922ecccad93f13d61d0fb3188335da4";
+      image = "docker.io/flomp/wanderer-web:v0.21.2@sha256:849f63732d3e751f077c1567bda77aebc68c8b5691271cb418e10efbcf2f364f";
 
       port = 3001;
       containerPort = 3000;
@@ -50,7 +50,7 @@ in
     (import ./common.nix {
       name = "wanderer-db";
 
-      image = "docker.io/flomp/wanderer-db:v0.21.1@sha256:1575a18a025af284185612d165ec80bb4a6e0c7727c157c6a6edbe917853d10e";
+      image = "docker.io/flomp/wanderer-db:v0.21.2@sha256:2f8d7f29c2a473dce8e84b1a33ac3a692a21238c39b6757fa0e0162542d85865";
 
       port = 8090;
       bindAddress = "127.0.0.1";
