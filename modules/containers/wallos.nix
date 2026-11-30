@@ -7,7 +7,7 @@ let
   oidcSecretName = "saga/wallos_oidc_client_secret";
 
   defaultImage =
-    "docker.io/bellamy/wallos:5.10.2@sha256:8873c2328e745c7ca8ff0e0f5508215219ec5c02a3469c0d8049602be2a2bca3";
+    "docker.io/bellamy/wallos:5.13.0@sha256:b2d5a5490433c0c6874288c062d684381fafd204d3289b315d8c2a689cfbbcc7";
 in
 {
   imports = [
