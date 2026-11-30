@@ -4,7 +4,7 @@
 let
   cfg = config.apps.actual-mcp;
 
-  defaultImage = "docker.io/sstefanov/actual-mcp:v1.15.1";
+  defaultImage = "docker.io/sstefanov/actual-mcp:v1.15.1@sha256:9d6b216146fcd5f59303945d4f47ee6cbfbdc12a4f6a66f52029507e4ad0cb93";
 in
 {
   imports = [
