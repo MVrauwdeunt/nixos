@@ -58,7 +58,7 @@ in
 
     image = mkOption {
       type = types.str;
-      default = "docker.io/caddy:2";
+      default = "docker.io/library/caddy:2.11.7@sha256:f2a1290d0463aad60660d4ec134943f183ee2a5f6c3eb7bf32dd984f2f020772";
     };
 
     email = mkOption {

@@ -124,8 +124,8 @@ in
           --url https://forgejo.fiordland-gar.ts.net/ \
           --uuid 2f6ef0fa-7d87-4cf3-86b7-c98923e3dbce \
           --token-url file://%d/runner-token \
-          --label brokkr:docker://docker.io/library/node:24-bookworm \
-          --label nixos:docker://docker.io/library/node:24-bookworm \
+          --label brokkr:docker://docker.io/library/node:24.22.3-bookworm@sha256:49f7adaf9f1574bc45c20ea317139b39a59d7e758d0e93745e112fd85cb42623 \
+          --label nixos:docker://docker.io/library/node:24.22.3-bookworm@sha256:49f7adaf9f1574bc45c20ea317139b39a59d7e758d0e93745e112fd85cb42623 \
           --label nixos-ci:docker://${ciImage}
       '';
 

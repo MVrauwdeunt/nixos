@@ -5,7 +5,7 @@ let
   cfg = config.apps.homebox;
 
   defaultImage =
-    "ghcr.io/sysadminsmedia/homebox:0.27.1-rootless";
+    "ghcr.io/sysadminsmedia/homebox:0.27.1-rootless@sha256:6bb4472e91d3084d292ce654772e26df765d01aa0d38aa7077a7bb07b7d44ac7";
 in
 {
   imports = [
