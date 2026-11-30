@@ -1,3 +1,4 @@
+
 name: NixOS configuration validation
 
 on:
@@ -11,7 +12,7 @@ on:
 jobs:
   evaluate:
     runs-on: nixos-ci
-    timeout-minutes: 45
+    timeout-minutes: 180
 
     steps:
       - name: Checkout repository
@@ -30,6 +31,7 @@ jobs:
           gitleaks version
           yq --version
           trivy --version
+          python3 --version
 
       - name: Scan repository for secrets
         shell: bash
@@ -50,6 +52,17 @@ jobs:
           shellcheck ci/*.sh
           shellcheck .githooks/pre-commit
           shellcheck .githooks/pre-push
+
+      - name: Run vulnerability analysis unit tests
+        shell: bash
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          set -euo pipefail
+
+          python3 ci/test-compare-vulnerabilities.py
+          python3 ci/test-pair-container-images.py
+          python3 ci/test-compare-image-reports.py
 
       - name: Validate SOPS encryption and recipients
         shell: bash
@@ -147,7 +160,25 @@ jobs:
             --no-update-lock-file \
             --show-trace
 
-      - name: Scan changed container images with Trivy
+      - name: Prepare vulnerability analysis workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          delta_dir=$(mktemp -d)
+
+          mkdir -p \
+            "$delta_dir/artifact/reports" \
+            "$delta_dir/cache"
+
+          {
+            echo "DELTA_DIR=$delta_dir"
+            echo "TRIVY_CACHE_DIR=$delta_dir/cache"
+            echo "TRIVY_FREEZE_DB=1"
+            echo "PYTHONDONTWRITEBYTECODE=1"
+          } >> "$GITHUB_ENV"
+
+      - name: Generate container image comparison plan
         shell: bash
         env:
           BASE_REVISION: ${{ steps.revisions.outputs.base }}
@@ -155,50 +186,99 @@ jobs:
         run: |
           set -euo pipefail
 
-          scan_dir=$(mktemp -d)
-          trap 'rm -rf -- "$scan_dir"' EXIT
+          artifact="$DELTA_DIR/artifact"
 
-          inventory="$scan_dir/images.txt"
-          report_dir="$scan_dir/reports"
-
-          export TRIVY_CACHE_DIR="$scan_dir/cache"
-
-          # Determine which container images have changed.
-          bash ci/list-changed-images.sh \
+          python3 ci/pair-container-images.py \
             "$BASE_REVISION" \
             "$HEAD_REVISION" \
-            > "$inventory"
+            --json-output "$artifact/plan.json" \
+            --scan-list "$artifact/images.txt" \
+            >/dev/null
 
-          echo "=== Changed container images ==="
+          echo "=== Image comparison plan ==="
+          jq '.summary' "$artifact/plan.json"
 
-          if [[ -s "$inventory" ]]; then
-            cat "$inventory"
+          echo
+          echo "=== Images selected for scanning ==="
+
+          if [[ -s "$artifact/images.txt" ]]; then
+            cat "$artifact/images.txt"
           else
-            echo "No changed container images."
+            echo "No container images require scanning."
           fi
 
-          # Preserve scan status while publishing the report.
+      - name: Scan baseline and candidate container images
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          artifact="$DELTA_DIR/artifact"
+
           scan_status=0
 
           bash ci/scan-container-images.sh \
-            "$inventory" \
-            "$report_dir" || scan_status=$?
+            "$artifact/images.txt" \
+            "$artifact/reports" || scan_status=$?
 
-          # Publish the security report even if a scan failed.
+          # Publish scan results even when a technical error occurs.
           if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
             {
               echo
-              if [[ -f "$report_dir/summary.md" ]]; then
-                cat "$report_dir/summary.md"
+
+              if [[ -f "$artifact/reports/summary.md" ]]; then
+                cat "$artifact/reports/summary.md"
               else
                 echo "## Container vulnerability scan"
                 echo
                 echo "ERROR: Security report unavailable."
               fi
+
+              if [[ "$scan_status" -ne 0 ]]; then
+                echo
+                echo "ERROR: Vulnerability scan failed."
+              fi
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
           exit "$scan_status"
+
+      - name: Aggregate vulnerability deltas
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          artifact="$DELTA_DIR/artifact"
+
+          python3 ci/compare-image-reports.py \
+            "$artifact/plan.json" \
+            "$artifact/reports" \
+            --json-output "$artifact/delta.json" \
+            --markdown-output "$artifact/delta.md"
+
+          if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+            {
+              echo
+              cat "$artifact/delta.md"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload vulnerability analysis artifacts
+        if: ${{ always() && env.DELTA_DIR != '' }}
+        uses: https://code.forgejo.org/forgejo/upload-artifact@v4
+        with:
+          name: vulnerability-delta-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.DELTA_DIR }}/artifact/
+          retention-days: 30
+          compression-level: 6
+          if-no-files-found: error
+
+      - name: Clean up vulnerability analysis workspace
+        if: ${{ always() && env.DELTA_DIR != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          rm -rf -- "$DELTA_DIR"
 
       - name: Validation complete
         run: echo "All NixOS configurations passed validation."
