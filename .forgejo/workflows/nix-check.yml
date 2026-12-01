@@ -65,6 +65,8 @@ jobs:
           python3 ci/test-compare-image-reports.py
           python3 ci/test-sbom-importer.py
           python3 ci/test-sbom-normalizer.py
+          python3 -B ci/test-compare-audits.py
+          python3 -B ci/test-fetch-previous-audit.py
 
       - name: Validate SOPS encryption and recipients
         shell: bash
