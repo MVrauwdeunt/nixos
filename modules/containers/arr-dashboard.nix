@@ -4,7 +4,7 @@
   imports = [
     (import ./common.nix {
       name = "arr-dashboard";
-      image = "docker.io/khak1s/arr-dashboard:2.24.1@sha256:bd24ff75a61708de22c31947ea8f7efbe1c44ea870c3af9eb0f021968c5d4bab";
+      image = "docker.io/khak1s/arr-dashboard:2.25.3@sha256:df7f1a5ce62a32944f5fc7e93d04c6b828ab317d196634f42204f6674ba77341";
       port = 3000;
       tailscaleDefault = true;
 
