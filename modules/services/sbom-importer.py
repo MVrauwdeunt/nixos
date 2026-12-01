@@ -100,6 +100,10 @@ def pages(url, headers, key=None):
     raise ValueError("Pagination safety limit reached")
 
 
+class ArtifactIdentityError(ValueError):
+    """An artifact contains an unverifiable image identity."""
+
+
 def project_identity(image, report):
     ref, sep, pinned = image.partition("@")
 
@@ -132,10 +136,10 @@ def project_identity(image, report):
         # than substituting a platform-specific image ID.
         return name, pinned
 
-    require(
-        len(matches) == 1,
-        f"No unambiguous repository digest for {image}",
-    )
+    if len(matches) != 1:
+        raise ArtifactIdentityError(
+            f"No unambiguous repository digest for {image}"
+        )
 
     return name, matches.pop()
 
@@ -464,6 +468,18 @@ def main():
         """
     )
 
+    db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS rejected_artifacts (
+            id INTEGER PRIMARY KEY,
+            reason TEXT NOT NULL,
+            rejected_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+        """
+    )
+
+    db.commit()
+
     # Check previously accepted asynchronous uploads.
     if not dry_run:
         poll(db, dtrack)
@@ -518,6 +534,18 @@ def main():
             ).fetchone():
                 continue
 
+            rejected = db.execute(
+                "SELECT reason FROM rejected_artifacts WHERE id = ?",
+                (aid,),
+            ).fetchone()
+
+            if rejected:
+                print(
+                    f"Artifact {aid}: previously rejected: {rejected[0]}",
+                    flush=True,
+                )
+                continue
+
             require(
                 0 < artifact["size_in_bytes"] <= MAX_ZIP,
                 "Artifact size outside limits",
@@ -529,11 +557,31 @@ def main():
                 limit=MAX_ZIP,
             )
 
-            uploads = validate_archive(
-                raw,
-                run,
-                artifact,
-            )
+            try:
+                uploads = validate_archive(
+                    raw,
+                    run,
+                    artifact,
+                )
+            except ArtifactIdentityError as exc:
+                print(
+                    f"Artifact {aid}: rejected: {exc}",
+                    file=sys.stderr,
+                    flush=True,
+                )
+
+                if not dry_run:
+                    db.execute(
+                        """
+                        INSERT INTO rejected_artifacts (id, reason)
+                        VALUES (?, ?)
+                        """,
+                        (aid, str(exc)),
+                    )
+
+                    db.commit()
+
+                continue
 
             print(
                 f"Artifact {aid}: "
