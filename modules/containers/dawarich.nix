@@ -9,7 +9,7 @@ in
     (import ./common.nix {
       name = "dawarich";
 
-      image = "docker.io/freikin/dawarich:1.17.0@sha256:207dc86f8baa8fcf5b585f31186bf81b55added9c102a96f308d640e964ea60f";
+      image = "docker.io/freikin/dawarich:1.24.0@sha256:5634307e9c9a50abf86112dbda896ea20fc4116c51cf90e391b9c8633b563cf1";
 
       port = 3000;
       bindAddress = "127.0.0.1";
