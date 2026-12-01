@@ -40,6 +40,7 @@ jobs:
 
           echo "AUDIT_DIR=$scan_dir" >> "$GITHUB_ENV"
           echo "TRIVY_CACHE_DIR=$scan_dir/cache" >> "$GITHUB_ENV"
+          echo "TRIVY_FREEZE_DB=1" >> "$GITHUB_ENV"
 
       - name: Run full container vulnerability audit
         shell: bash
