@@ -32,6 +32,7 @@ let
 
     # Container vulnerability scanning and SBOM generation.
     trivy
+    cyclonedx-cli
   ];
 
   nixConfig = pkgs.writeTextDir "etc/nix/nix.conf" ''
@@ -44,7 +45,7 @@ let
 in
 pkgs.dockerTools.buildLayeredImage {
   name = "brokkr-ci";
-  tag = "1.3.0";
+  tag = "1.4.0";
 
   contents = tools ++ [
     nixConfig
