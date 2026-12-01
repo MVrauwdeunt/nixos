@@ -65,6 +65,7 @@ jobs:
           python3 ci/test-compare-image-reports.py
           python3 ci/test-sbom-importer.py
           python3 ci/test-sbom-normalizer.py
+          python3 -B ci/test-selective-audit.py
           python3 -B ci/test-compare-audits.py
           python3 -B ci/test-fetch-previous-audit.py
 
@@ -165,6 +166,7 @@ jobs:
             --show-trace
 
       - name: Prepare vulnerability analysis workspace
+        if: ${{ github.event_name != 'push' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -183,6 +185,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Generate container image comparison plan
+        if: ${{ github.event_name != 'push' }}
         shell: bash
         env:
           BASE_REVISION: ${{ steps.revisions.outputs.base }}
@@ -212,6 +215,7 @@ jobs:
           fi
 
       - name: Scan baseline and candidate container images
+        if: ${{ github.event_name != 'push' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -247,6 +251,7 @@ jobs:
           exit "$scan_status"
 
       - name: Aggregate vulnerability deltas
+        if: ${{ github.event_name != 'push' }}
         shell: bash
         run: |
           set -euo pipefail

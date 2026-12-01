@@ -46,6 +46,9 @@ EOF
 # Prepare a shared database snapshot for comparative scans.
 # Do not download databases when the inventory is empty.
 if [[ "$freeze_db" == "1" ]] && grep -q '[^[:space:]]' "$image_list"; then
+    if [[ "${TRIVY_DB_PREPARED:-0}" == "1" ]]; then
+        echo "Using previously prepared Trivy databases."
+    else
     echo "=== Preparing frozen Trivy databases ==="
 
     echo "Downloading vulnerability database..."
@@ -72,6 +75,8 @@ if [[ "$freeze_db" == "1" ]] && grep -q '[^[:space:]]' "$image_list"; then
 
         echo "ERROR: Java database download failed." >&2
         exit 1
+    fi
+
     fi
 
     db_args=(

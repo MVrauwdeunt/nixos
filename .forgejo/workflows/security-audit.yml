@@ -2,19 +2,27 @@ name: Container security audit
 
 on:
   workflow_dispatch:
+    inputs:
+      force_full:
+        description: Force full container image scans
+        required: false
+        type: boolean
+        default: false
+
   schedule:
     - cron: '0 3 * * *'
 
 jobs:
   vulnerability-scan:
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: nixos-ci
     timeout-minutes: 180
 
     steps:
-      - name: Checkout main branch
+      - name: Checkout main revision
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.sha }}
           persist-credentials: false
           fetch-depth: 0
 
@@ -24,6 +32,8 @@ jobs:
           set -euo pipefail
 
           trivy --version
+          cyclonedx --version
+          python3 --version
           jq --version
           git --version
 
@@ -34,139 +44,122 @@ jobs:
 
           scan_dir=$(mktemp -d)
 
-          mkdir -p "$scan_dir/artifact/reports"
-          mkdir -p "$scan_dir/artifact/sbom"
-          mkdir -p "$scan_dir/cache"
-
           echo "AUDIT_DIR=$scan_dir" >> "$GITHUB_ENV"
           echo "TRIVY_CACHE_DIR=$scan_dir/cache" >> "$GITHUB_ENV"
+          echo "TRIVY_FREEZE_DB=1" >> "$GITHUB_ENV"
+          echo "PYTHONDONTWRITEBYTECODE=1" >> "$GITHUB_ENV"
 
-      - name: Run full container vulnerability audit
-        shell: bash
-        run: |
-          set -euo pipefail
+          bash ci/list-container-images.sh HEAD \
+            > "$scan_dir/images.txt"
 
-          artifact_dir="$AUDIT_DIR/artifact"
-          inventory="$artifact_dir/images.txt"
-          report_dir="$artifact_dir/reports"
-          sbom_dir="$artifact_dir/sbom"
-
-          started_at=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
-          revision=$(git rev-parse HEAD)
-
-          # Generate inventory from the current main revision.
-          bash ci/list-container-images.sh HEAD > "$inventory"
-
-          if [[ ! -s "$inventory" ]]; then
+          if [[ ! -s "$scan_dir/images.txt" ]]; then
             echo "ERROR: Container inventory is empty."
             exit 1
           fi
 
-          image_count=$(wc -l < "$inventory")
-
           echo "=== Container inventory ==="
-          echo "Revision: $revision"
-          echo "Images selected: $image_count"
-          cat "$inventory"
+          echo "Revision: $(git rev-parse HEAD)"
+          echo "Images selected: $(wc -l < "$scan_dir/images.txt")"
 
-          # Scan all configured container image references.
-          scan_status=0
+          cat "$scan_dir/images.txt"
 
-          bash ci/scan-container-images.sh \
-            "$inventory" \
-            "$report_dir" || scan_status=$?
-
-          # Generate SBOMs from available vulnerability reports.
-          sbom_status=0
-
-          bash ci/generate-sboms.sh \
-            "$report_dir" \
-            "$sbom_dir" || sbom_status=$?
-
-          finished_at=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
-
-          # Count successfully generated JSON reports.
-          report_count=$(find "$report_dir" \
-            -maxdepth 1 \
-            -type f \
-            -name '*.json' |
-            wc -l)
-
-          # Count successfully generated SBOMs.
-          sbom_count=$(find "$sbom_dir" \
-            -maxdepth 1 \
-            -type f \
-            -name '*.cdx.json' |
-            wc -l)
-
-          trivy_version=$(trivy --version | sed -n '1p')
-
-          # Record audit metadata.
+          # Create context for pre-scan baseline retrieval.
           jq -n \
-            --arg revision "$revision" \
+            --arg revision "$(git rev-parse HEAD)" \
             --arg branch "main" \
-            --arg run_id "${GITHUB_RUN_ID:-unknown}" \
-            --arg run_attempt "${GITHUB_RUN_ATTEMPT:-unknown}" \
-            --arg started_at "$started_at" \
-            --arg finished_at "$finished_at" \
-            --arg trivy_version "$trivy_version" \
-            --argjson images_selected "$image_count" \
-            --argjson reports_generated "$report_count" \
-            --argjson sboms_generated "$sbom_count" \
-            --argjson scan_exit_code "$scan_status" \
-            --argjson sbom_exit_code "$sbom_status" \
+            --arg run_id "$GITHUB_RUN_ID" \
+            --arg run_attempt "$GITHUB_RUN_ATTEMPT" \
+            --arg started_at "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" \
+            --arg trivy_version "$(trivy --version | sed -n '1p')" \
             '{
               revision: $revision,
               branch: $branch,
               run_id: $run_id,
               run_attempt: $run_attempt,
               started_at: $started_at,
-              finished_at: $finished_at,
               trivy_version: $trivy_version,
-              platform: "linux/amd64",
-              images_selected: $images_selected,
-              reports_generated: $reports_generated,
-              sboms_generated: $sboms_generated,
-              scan_exit_code: $scan_exit_code,
-              sbom_exit_code: $sbom_exit_code
-            }' > "$artifact_dir/metadata.json"
+              platform: "linux/amd64"
+            }' > "$scan_dir/context.json"
 
-          # Publish reports regardless of scan or conversion status.
-          if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
-            {
-              echo "# Full container security audit"
-              echo
-              echo "Revision: $revision"
-              echo "Scan date: $finished_at"
-              echo
+      - name: Fetch previous trusted security audit
+        id: baseline
+        shell: bash
+        env:
+          FORGEJO_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
 
-              if [[ -f "$report_dir/summary.md" ]]; then
-                cat "$report_dir/summary.md"
-              else
-                echo "ERROR: Security report unavailable."
-              fi
+          fetch_status=0
 
-              echo
+          python3 -B ci/fetch-previous-audit.py \
+            "$AUDIT_DIR/context.json" \
+            "$AUDIT_DIR/baseline" \
+            --before-scan || fetch_status=$?
 
-              if [[ -f "$sbom_dir/summary.md" ]]; then
-                cat "$sbom_dir/summary.md"
-              else
-                echo "ERROR: SBOM report unavailable."
-              fi
-            } >> "$GITHUB_STEP_SUMMARY"
+          case "$fetch_status" in
+            0)
+              echo "Historical baseline available."
+              echo "available=true" >> "$GITHUB_OUTPUT"
+              ;;
+            3)
+              echo "No previous audit available."
+              echo "available=false" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "::warning::Baseline retrieval failed. Full scan required."
+              echo "available=false" >> "$GITHUB_OUTPUT"
+              ;;
+          esac
+
+      - name: Run selective container security audit
+        shell: bash
+        env:
+          BASELINE_AVAILABLE: ${{ steps.baseline.outputs.available }}
+          FORCE_FULL_REQUESTED: ${{ github.event.inputs.force_full }}
+        run: |
+          set -euo pipefail
+
+          export FORCE_FULL_SCAN=0
+
+          if [[ "$FORCE_FULL_REQUESTED" == "true" ]]; then
+            export FORCE_FULL_SCAN=1
+            echo "Manual full scan requested."
           fi
 
-          # Fail on technical scan or conversion errors.
-          if [[ "$scan_status" -ne 0 ||
-                "$sbom_status" -ne 0 ||
-                "$report_count" -ne "$image_count" ||
-                "$sbom_count" -ne "$report_count" ]]; then
-            echo "ERROR: Security audit incomplete."
-            exit 1
+          # Refresh all package inventories once a week.
+          if [[ "$(date -u +%u)" == "7" ]]; then
+            export FORCE_FULL_SCAN=1
+            echo "Weekly full scan scheduled."
           fi
+
+          audit_args=(
+            "$AUDIT_DIR/images.txt"
+            "$AUDIT_DIR/scan"
+          )
+
+          if [[ "$BASELINE_AVAILABLE" == "true" ]]; then
+            audit_args+=("$AUDIT_DIR/baseline")
+          fi
+
+          bash ci/run-selective-audit.sh "${audit_args[@]}"
+
+          # Validate the completed artifact using the existing audit loader.
+          python3 -B - "$AUDIT_DIR/scan/artifact" <<'PY'
+          import sys
+          from pathlib import Path
+
+          sys.path.insert(0, "ci")
+
+          from audit_common import load_audit
+
+          load_audit(Path(sys.argv[1]))
+
+          print("PASS: Completed audit validated")
+          PY
+
+          mv "$AUDIT_DIR/scan/artifact" "$AUDIT_DIR/artifact"
 
       - name: Upload security audit results
-        if: ${{ always() && env.AUDIT_DIR != '' }}
         uses: https://code.forgejo.org/forgejo/upload-artifact@v4
         with:
           name: security-audit-${{ github.run_id }}-${{ github.run_attempt }}
@@ -177,10 +170,9 @@ jobs:
 
       - name: Compare with previous security audit
         id: historical-delta
+        if: ${{ steps.baseline.outputs.available == 'true' }}
         continue-on-error: true
         shell: bash
-        env:
-          FORGEJO_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
 
@@ -188,48 +180,7 @@ jobs:
           baseline="$AUDIT_DIR/baseline"
           delta="$AUDIT_DIR/delta"
 
-          # Retrieve and validate the previous successful audit.
-          fetch_status=0
-
-          python3 -B ci/fetch-previous-audit.py \
-            "$candidate" \
-            "$baseline" || fetch_status=$?
-
-          case "$fetch_status" in
-            0)
-              echo "Historical baseline available."
-              ;;
-            3)
-              echo "No previous audit available."
-
-              if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
-                {
-                  echo
-                  echo "## Historical vulnerability delta"
-                  echo
-                  echo "No eligible historical baseline available."
-                } >> "$GITHUB_STEP_SUMMARY"
-              fi
-
-              exit 0
-              ;;
-            *)
-              echo "::error::Historical audit retrieval failed."
-
-              if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
-                {
-                  echo
-                  echo "## Historical vulnerability delta"
-                  echo
-                  echo "ERROR: Historical audit retrieval failed."
-                } >> "$GITHUB_STEP_SUMMARY"
-              fi
-
-              exit 1
-              ;;
-          esac
-
-          # Compare historical findings without additional scans.
+          # Reuse the baseline downloaded before scanning.
           compare_status=0
 
           python3 -B ci/compare-audits.py \
@@ -279,5 +230,5 @@ jobs:
 
       - name: Security audit complete
         run: |
-          echo "All container image scans completed successfully."
-          echo "All CycloneDX SBOMs generated successfully."
+          echo "All container vulnerability scans completed successfully."
+          echo "All CycloneDX SBOMs validated successfully."

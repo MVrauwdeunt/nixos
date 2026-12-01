@@ -106,7 +106,7 @@ def find_previous_audit(base_url, headers, current_id):
     return None
 
 
-def extract_audit(raw, destination, run, artifact, current):
+def extract_audit(raw, destination, run, artifact, current, include_sboms=False):
     destination = Path(destination)
 
     require(
@@ -228,7 +228,7 @@ def extract_audit(raw, destination, run, artifact, current):
             "Unexpected or missing audit files",
         )
 
-        # Extract only data required for vulnerability comparison.
+        # Preserve SBOMs only when requested.
         destination.parent.mkdir(
             parents=True, exist_ok=True
         )
@@ -242,7 +242,7 @@ def extract_audit(raw, destination, run, artifact, current):
             staged.mkdir()
 
             for name in sorted(expected):
-                if name.startswith("sbom/"):
+                if name.startswith("sbom/") and not include_sboms:
                     continue
 
                 target = staged / name
@@ -263,6 +263,10 @@ def fetch_previous_audit(candidate, destination):
     candidate = Path(candidate)
 
     current, _ = load_audit(candidate)
+    return fetch_for_context(current, destination)
+
+
+def fetch_for_context(current, destination, include_sboms=False):
     current_id = int(current["run_id"])
 
     base_url, headers = forgejo_connection()
@@ -304,6 +308,7 @@ def fetch_previous_audit(candidate, destination):
         run,
         artifact,
         current,
+        include_sboms=include_sboms,
     )
 
     print(f"Validated baseline: {destination}")
@@ -319,7 +324,14 @@ def main():
     parser.add_argument("candidate", type=Path)
     parser.add_argument("destination", type=Path)
 
+    parser.add_argument("--before-scan", action="store_true")
     args = parser.parse_args()
+
+    if args.before_scan:
+        current = json.loads(args.candidate.read_text())
+        return fetch_for_context(
+            current, args.destination, include_sboms=True
+        )
 
     return fetch_previous_audit(
         args.candidate,
