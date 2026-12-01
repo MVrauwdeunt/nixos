@@ -175,6 +175,100 @@ jobs:
           if-no-files-found: error
           compression-level: 6
 
+      - name: Compare with previous security audit
+        id: historical-delta
+        continue-on-error: true
+        shell: bash
+        env:
+          FORGEJO_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          candidate="$AUDIT_DIR/artifact"
+          baseline="$AUDIT_DIR/baseline"
+          delta="$AUDIT_DIR/delta"
+
+          # Retrieve and validate the previous successful audit.
+          fetch_status=0
+
+          python3 -B ci/fetch-previous-audit.py \
+            "$candidate" \
+            "$baseline" || fetch_status=$?
+
+          case "$fetch_status" in
+            0)
+              echo "Historical baseline available."
+              ;;
+            3)
+              echo "No previous audit available."
+
+              if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+                {
+                  echo
+                  echo "## Historical vulnerability delta"
+                  echo
+                  echo "No eligible historical baseline available."
+                } >> "$GITHUB_STEP_SUMMARY"
+              fi
+
+              exit 0
+              ;;
+            *)
+              echo "::error::Historical audit retrieval failed."
+
+              if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+                {
+                  echo
+                  echo "## Historical vulnerability delta"
+                  echo
+                  echo "ERROR: Historical audit retrieval failed."
+                } >> "$GITHUB_STEP_SUMMARY"
+              fi
+
+              exit 1
+              ;;
+          esac
+
+          # Compare historical findings without additional scans.
+          compare_status=0
+
+          python3 -B ci/compare-audits.py \
+            "$baseline" \
+            "$candidate" \
+            "$delta" || compare_status=$?
+
+          if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+            echo >> "$GITHUB_STEP_SUMMARY"
+
+            if [[ -f "$delta/delta.md" ]]; then
+              cat "$delta/delta.md" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "ERROR: Historical comparison failed." \
+                >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+
+          if [[ -s "$delta/delta.json" &&
+                -s "$delta/delta.md" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
+
+          if [[ "$compare_status" -ne 0 ]]; then
+            echo "::error::Historical comparison incomplete."
+            exit "$compare_status"
+          fi
+
+      - name: Upload historical vulnerability delta
+        if: ${{ steps.historical-delta.outputs.available == 'true' }}
+        continue-on-error: true
+        uses: https://code.forgejo.org/forgejo/upload-artifact@v4
+        with:
+          name: security-delta-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.AUDIT_DIR }}/delta/
+          retention-days: 30
+          if-no-files-found: error
+          compression-level: 6
+
       - name: Clean up audit workspace
         if: ${{ always() && env.AUDIT_DIR != '' }}
         shell: bash
