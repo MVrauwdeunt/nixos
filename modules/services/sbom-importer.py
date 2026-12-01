@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python3
 """Import trusted Forgejo audit artifacts into Dependency-Track."""
 
@@ -9,6 +10,7 @@ import re
 import sqlite3
 import stat
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
@@ -356,18 +358,57 @@ def upload(headers, name, version, bom):
         f"--{boundary}--\r\n".encode()
     )
 
-    result = json.loads(
-        request(
-            DTRACK + "/bom",
-            {
-                **headers,
-                "Content-Type": (
-                    f"multipart/form-data; boundary={boundary}"
-                ),
-            },
-            b"".join(parts),
+    try:
+        result = json.loads(
+            request(
+                DTRACK + "/bom",
+                {
+                    **headers,
+                    "Content-Type": (
+                        f"multipart/form-data; boundary={boundary}"
+                    ),
+                },
+                b"".join(parts),
+            )
         )
-    )
+
+    except urllib.error.HTTPError as exc:
+        # Capture bounded API diagnostics without logging
+        # request headers or known credential values.
+        try:
+            with exc:
+                detail = exc.read(4096).decode(
+                    "utf-8",
+                    errors="replace",
+                )
+        except (OSError, ValueError):
+            detail = "Unable to read API response body"
+
+        for value in headers.values():
+            if isinstance(value, str) and value:
+                detail = detail.replace(
+                    value,
+                    "[REDACTED]",
+                )
+
+        # Remove control characters and keep the error
+        # on a single journal entry.
+        detail = "".join(
+            char if char.isprintable() else " "
+            for char in detail
+        )
+
+        detail = " ".join(detail.split())
+
+        print(
+            f"BOM upload failed for {name}@{version}: "
+            f"HTTP {exc.code}: "
+            f"{detail or 'No response body'}",
+            file=sys.stderr,
+            flush=True,
+        )
+
+        raise
 
     return (
         str(uuid.UUID(result["projectUuid"])),
@@ -563,6 +604,7 @@ def main():
                     run,
                     artifact,
                 )
+
             except ArtifactIdentityError as exc:
                 print(
                     f"Artifact {aid}: rejected: {exc}",
