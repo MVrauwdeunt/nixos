@@ -53,7 +53,7 @@ jobs:
           shellcheck .githooks/pre-commit
           shellcheck .githooks/pre-push
 
-      - name: Run vulnerability analysis unit tests
+      - name: Run security and SBOM importer tests
         shell: bash
         env:
           PYTHONDONTWRITEBYTECODE: "1"
@@ -63,6 +63,7 @@ jobs:
           python3 ci/test-compare-vulnerabilities.py
           python3 ci/test-pair-container-images.py
           python3 ci/test-compare-image-reports.py
+          python3 ci/test-sbom-importer.py
 
       - name: Validate SOPS encryption and recipients
         shell: bash
