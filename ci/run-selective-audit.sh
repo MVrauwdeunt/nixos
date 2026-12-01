@@ -131,8 +131,8 @@ report_count=$(find "$artifact_dir/reports" \
 sbom_count=$(find "$artifact_dir/sbom" \
     -maxdepth 1 -type f -name '*.cdx.json' | wc -l)
 
-if [[ "$image_count" -ne "$report_count" ||
-      "$image_count" -ne "$sbom_count" ]]; then
+if [[ "$image_count" -ne "$report_count" ]] ||
+   [[ "$image_count" -ne "$sbom_count" ]]; then
     echo "ERROR: Incomplete audit inventory." >&2
     exit 1
 fi
