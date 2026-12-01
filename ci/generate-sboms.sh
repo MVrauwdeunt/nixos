@@ -8,6 +8,8 @@ if [[ $# -ne 2 ]]; then
     exit 1
 fi
 
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+
 report_dir="$1"
 sbom_dir="$2"
 
@@ -51,13 +53,20 @@ for report in "$report_dir"/*.json; do
         --format cyclonedx \
         --output "$sbom.tmp" \
         "$report" \
+        && python3 "$script_dir/sbom_normalizer.py" \
+            "$sbom.tmp" "$sbom.tmp" \
         && jq -e '
             type == "object"
             and .bomFormat == "CycloneDX"
             and (.specVersion | type == "string")
             and (.metadata.component | type == "object")
             and ((.components // []) | type == "array")
-        ' "$sbom.tmp" >/dev/null; then
+        ' "$sbom.tmp" >/dev/null \
+        && cyclonedx validate \
+            --input-file "$sbom.tmp" \
+            --input-format json \
+            --input-version v1_7 \
+            --fail-on-errors; then
 
         mv -- "$sbom.tmp" "$sbom"
 
