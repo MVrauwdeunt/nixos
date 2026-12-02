@@ -349,6 +349,116 @@ class ArtifactIsolationTests(unittest.TestCase):
 
         self.upload_mock.assert_called_once()
 
+    def test_invalid_bom_does_not_block_remaining_uploads(self):
+        def validate(raw, run, artifact):
+            if artifact["id"] == 100:
+                return [
+                    ("bad", REPOSITORY, DIGEST, b"bad"),
+                    ("good", REPOSITORY, OTHER_DIGEST, b"good"),
+                ]
+
+            return [
+                ("bad", REPOSITORY, DIGEST, b"corrected")
+            ]
+
+        self.validate_mock.side_effect = validate
+
+        self.upload_mock.side_effect = [
+            importer.BOMSchemaError("Invalid schema"),
+            ("project", "token"),
+            ("project", "token"),
+        ]
+
+        importer.main()
+
+        self.assertEqual(
+            self.query(
+                "SELECT artifact_id, image_hash FROM rejected_boms"
+            ),
+            [(100, "bad")],
+        )
+
+        self.assertEqual(
+            self.query(
+                """
+                SELECT artifact_id, image_hash
+                FROM uploads ORDER BY artifact_id
+                """
+            ),
+            [(100, "good"), (101, "bad")],
+        )
+
+        self.assertEqual(
+            self.query("SELECT id FROM artifacts ORDER BY id"),
+            [(100,), (101,)],
+        )
+
+        self.upload_mock.reset_mock()
+
+        importer.main()
+
+        self.upload_mock.assert_not_called()
+
+    def test_unrelated_http_error_remains_retryable(self):
+        for status in (400, 401, 403, 429, 503):
+            with self.subTest(status=status):
+                self.upload_mock.side_effect = (
+                    importer.urllib.error.HTTPError(
+                        "http://example.invalid",
+                        status,
+                        "Error",
+                        {},
+                        None,
+                    )
+                )
+
+                with self.assertRaises(
+                    importer.urllib.error.HTTPError
+                ):
+                    importer.main()
+
+                self.assertEqual(
+                    self.query("SELECT * FROM rejected_boms"),
+                    [],
+                )
+
+                self.assertEqual(
+                    self.query("SELECT * FROM artifacts"),
+                    [],
+                )
+
+        self.upload_mock.side_effect = None
+
+        importer.main()
+
+        self.assertEqual(
+            self.query("SELECT id FROM artifacts"),
+            [(101,)],
+        )
+
+    def test_schema_error_detection_is_strict(self):
+        body = (
+            '{"status":400,'
+            '"title":"The uploaded BOM is invalid",'
+            '"detail":"Schema validation failed"}'
+        )
+
+        self.assertTrue(
+            importer.is_bom_schema_error(400, body)
+        )
+
+        self.assertFalse(
+            importer.is_bom_schema_error(503, body)
+        )
+
+        self.assertFalse(
+            importer.is_bom_schema_error(400, '{}')
+        )
+
+        self.assertFalse(
+            importer.is_bom_schema_error(400, 'not JSON')
+        )
+
     def test_second_run_skips_processed_artifacts(self):
         """Repeated execution must not repeat accepted uploads."""
 
