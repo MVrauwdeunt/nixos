@@ -8,7 +8,7 @@ in
   imports = [
     (import ./common.nix {
       name = "jellyfin";
-      image = "docker.io/jellyfin/jellyfin:12.3@sha256:2038fe038ab3876a80f6e7b7e0aef6607b032c7dc0c9b3ad3296d0b2eba3bbb5";
+      image = "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771";
 
       port = 8096;
       bindAddress = "0.0.0.0";
