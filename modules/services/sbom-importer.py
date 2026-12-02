@@ -323,6 +323,27 @@ def validate_archive(raw, run, artifact):
         return uploads
 
 
+class BOMSchemaError(ValueError):
+    """Dependency-Track explicitly rejected a BOM schema."""
+
+
+def is_bom_schema_error(status, detail):
+    if status != 400:
+        return False
+
+    try:
+        body = json.loads(detail)
+    except ValueError:
+        return False
+
+    return (
+        isinstance(body, dict)
+        and body.get("status") == 400
+        and body.get("title") == "The uploaded BOM is invalid"
+        and body.get("detail") == "Schema validation failed"
+    )
+
+
 def upload(headers, name, version, bom):
     boundary = uuid.uuid4().hex
     parts = []
@@ -384,6 +405,8 @@ def upload(headers, name, version, bom):
         except (OSError, ValueError):
             detail = "Unable to read API response body"
 
+        schema_error = is_bom_schema_error(exc.code, detail)
+
         for value in headers.values():
             if isinstance(value, str) and value:
                 detail = detail.replace(
@@ -407,6 +430,11 @@ def upload(headers, name, version, bom):
             file=sys.stderr,
             flush=True,
         )
+
+        if schema_error:
+            raise BOMSchemaError(
+                "Dependency-Track BOM schema validation failed"
+            ) from exc
 
         raise
 
@@ -521,6 +549,18 @@ def main():
 
     db.commit()
 
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS rejected_boms (
+            artifact_id INTEGER NOT NULL,
+            image_hash TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            rejected_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (artifact_id, image_hash)
+        )
+    """)
+
+    db.commit()
+
     # Check previously accepted asynchronous uploads.
     if not dry_run:
         poll(db, dtrack)
@@ -568,7 +608,7 @@ def main():
                 "Artifact belongs to another run",
             )
 
-            # Skip artifacts whose uploads have been accepted.
+            # Skip artifacts whose BOMs have all been accounted for.
             if db.execute(
                 "SELECT 1 FROM artifacts WHERE id = ?",
                 (aid,),
@@ -651,12 +691,44 @@ def main():
                 ).fetchone():
                     continue
 
-                project, token = upload(
-                    dtrack,
-                    name,
-                    version,
-                    bom,
-                )
+                if db.execute(
+                    """
+                    SELECT 1 FROM rejected_boms
+                    WHERE artifact_id = ?
+                    AND image_hash = ?
+                    """,
+                    (aid, image_hash),
+                ).fetchone():
+                    continue
+
+                try:
+                    project, token = upload(
+                        dtrack,
+                        name,
+                        version,
+                        bom,
+                    )
+
+                except BOMSchemaError as exc:
+                    db.execute(
+                        """
+                        INSERT INTO rejected_boms
+                        (artifact_id, image_hash, reason)
+                        VALUES (?, ?, ?)
+                        """,
+                        (aid, image_hash, str(exc)),
+                    )
+
+                    db.commit()
+
+                    print(
+                        f"Artifact {aid}: rejected BOM "
+                        f"{name}@{version}: {exc}",
+                        file=sys.stderr,
+                        flush=True,
+                    )
+
+                    continue
 
                 db.execute(
                     """
@@ -681,6 +753,22 @@ def main():
                 )
 
             if not dry_run:
+                rejected_count = db.execute(
+                    """
+                    SELECT COUNT(*) FROM rejected_boms
+                    WHERE artifact_id = ?
+                    """,
+                    (aid,),
+                ).fetchone()[0]
+
+                if rejected_count:
+                    print(
+                        f"Artifact {aid}: completed with "
+                        f"{rejected_count} rejected BOM(s)",
+                        file=sys.stderr,
+                        flush=True,
+                    )
+
                 db.execute(
                     "INSERT INTO artifacts VALUES (?)",
                     (aid,),
