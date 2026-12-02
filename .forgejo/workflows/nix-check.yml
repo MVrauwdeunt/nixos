@@ -66,6 +66,7 @@ jobs:
           python3 ci/test-sbom-importer.py
           python3 ci/test-sbom-normalizer.py
           python3 -B ci/test-selective-audit.py
+          python3 -B ci/test-selective-pr-scan.py
           python3 -B ci/test-compare-audits.py
           python3 -B ci/test-fetch-previous-audit.py
 
@@ -214,9 +215,51 @@ jobs:
             echo "No container images require scanning."
           fi
 
+      - name: Fetch trusted audit for PR SBOM reuse
+        id: pr-baseline
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository }}
+        shell: bash
+        env:
+          FORGEJO_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! -s "$DELTA_DIR/artifact/images.txt" ]]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "No changed images; skipping historical audit retrieval."
+            exit 0
+          fi
+
+          jq -n \
+            --arg run_id "$GITHUB_RUN_ID" \
+            --arg started_at "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" \
+            '{run_id: $run_id, started_at: $started_at, platform: "linux/amd64"}' \
+            > "$DELTA_DIR/context.json"
+
+          fetch_status=0
+
+          python3 -B ci/fetch-previous-audit.py \
+            "$DELTA_DIR/context.json" \
+            "$DELTA_DIR/baseline" \
+            --before-scan || fetch_status=$?
+
+          case "$fetch_status" in
+            0) echo "available=true" >> "$GITHUB_OUTPUT" ;;
+            3)
+              echo "No previous audit available; using full scans."
+              echo "available=false" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "::warning::Baseline retrieval failed; using full scans."
+              echo "available=false" >> "$GITHUB_OUTPUT"
+              ;;
+          esac
+
       - name: Scan baseline and candidate container images
         if: ${{ github.event_name != 'push' }}
         shell: bash
+        env:
+          BASELINE_AVAILABLE: ${{ steps.pr-baseline.outputs.available }}
         run: |
           set -euo pipefail
 
@@ -224,9 +267,31 @@ jobs:
 
           scan_status=0
 
-          bash ci/scan-container-images.sh \
-            "$artifact/images.txt" \
-            "$artifact/reports" || scan_status=$?
+          scan_args=(
+            "$artifact/plan.json"
+            "$artifact/images.txt"
+            "$DELTA_DIR/scan"
+            "$artifact/reports"
+            --cache-dir "$TRIVY_CACHE_DIR"
+            --statistics "$artifact/scan-statistics.json"
+          )
+
+          if [[ "$BASELINE_AVAILABLE" == "true" ]]; then
+            scan_args+=(--baseline "$DELTA_DIR/baseline")
+          fi
+
+          python3 -B ci/run-selective-pr-scan.py \
+            "${scan_args[@]}" || scan_status=$?
+
+          if [[ "$scan_status" -ne 0 ]]; then
+            # Retain partial reports for diagnosis, never as a complete delta.
+            for method in reused/reports full-reports; do
+              if [[ -d "$DELTA_DIR/scan/$method" ]]; then
+                mkdir -p "$artifact/diagnostics/$method"
+                cp -a "$DELTA_DIR/scan/$method/." "$artifact/diagnostics/$method/"
+              fi
+            done
+          fi
 
           # Publish scan results even when a technical error occurs.
           if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
