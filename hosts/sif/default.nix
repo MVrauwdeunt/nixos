@@ -17,7 +17,7 @@
   services.sbom-importer = {
     enable = true;
     interval = "15min";
-    timer.enable = false;
+    timer.enable = true;
   };
 
   # apps.beszel-agent.enable = true;
