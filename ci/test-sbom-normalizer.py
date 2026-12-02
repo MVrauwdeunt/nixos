@@ -95,6 +95,46 @@ class NormalizerTests(unittest.TestCase):
             bom["components"],
         )
 
+    def test_duplicate_components(self):
+        component = {"bom-ref": "a", "name": "example"}
+        bom = {"components": [component, deepcopy(component)]}
+        original = deepcopy(bom)
+        self.assertEqual(normalize(bom)["components"], [component])
+        self.assertEqual(bom, original)
+
+    def test_distinct_components_preserved(self):
+        a = {"bom-ref": "a", "purl": "pkg:npm/example@1.0"}
+        b = {**a, "bom-ref": "b"}
+        c = {**a, "properties": [{"name": "path", "value": "/other"}]}
+        bom = {"components": [a, b, c]}
+        self.assertEqual(normalize(bom), bom)
+
+    def test_components_and_dependencies(self):
+        component = {"bom-ref": "a", "name": "example"}
+        bom = {
+            "components": [component, deepcopy(component)],
+            "dependencies": [{"ref": "root", "dependsOn": ["a", "a"]}],
+        }
+        result = normalize(bom)
+        self.assertEqual(result["components"], [component])
+        self.assertEqual(
+            result["dependencies"],
+            [{"ref": "root", "dependsOn": ["a"]}],
+        )
+        self.assertEqual(normalize(result), result)
+
+    def test_unchanged_component_bytes(self):
+        raw = b'{ "components": [{"name": "example"}] }\n'
+        self.assertEqual(normalize_bytes(raw), raw)
+
+    def test_invalid_components(self):
+        with self.assertRaises(ValueError):
+            normalize({"components": {}})
+
+    def test_invalid_component_object(self):
+        with self.assertRaises(ValueError):
+            normalize({"components": ["invalid"]})
+
     def test_original_not_modified(self):
         bom = {
             "dependencies": [

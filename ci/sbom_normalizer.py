@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Normalize redundant CycloneDX dependency entries."""
+"""Normalize redundant CycloneDX component and dependency entries."""
 
 import argparse
 import json
@@ -12,6 +12,26 @@ def normalize(bom):
         raise ValueError("Expected a BOM object")
 
     result = deepcopy(bom)
+
+    if "components" in result:
+        if not isinstance(result["components"], list):
+            raise ValueError("Expected a components array")
+
+        seen_components = set()
+        components = []
+
+        for component in result["components"]:
+            if not isinstance(component, dict):
+                raise ValueError("Expected a component object")
+
+            # Preserve distinct component occurrences and all metadata.
+            key = json.dumps(component, sort_keys=True)
+
+            if key not in seen_components:
+                seen_components.add(key)
+                components.append(component)
+
+        result["components"] = components
 
     if "dependencies" not in result:
         return result
@@ -70,7 +90,7 @@ def normalize_bytes(raw):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Normalize CycloneDX dependencies"
+        description="Normalize CycloneDX components and dependencies"
     )
 
     parser.add_argument("input", type=Path)
@@ -83,9 +103,9 @@ def main():
     args.output.write_bytes(normalized)
 
     if raw != normalized:
-        print("Duplicate dependency entries normalized")
+        print("Duplicate component or dependency entries normalized")
     else:
-        print("No dependency normalization required")
+        print("No normalization required")
 
 
 if __name__ == "__main__":
