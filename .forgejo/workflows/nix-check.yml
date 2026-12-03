@@ -67,6 +67,7 @@ jobs:
           python3 ci/test-sbom-normalizer.py
           python3 -B ci/test-selective-audit.py
           python3 -B ci/test-selective-pr-scan.py
+          python3 -B ci/test-plan-impact.py
           python3 -B ci/test-compare-audits.py
           python3 -B ci/test-fetch-previous-audit.py
 
@@ -142,10 +143,21 @@ jobs:
         env:
           BASE_REVISION: ${{ steps.revisions.outputs.base }}
           HEAD_REVISION: ${{ steps.revisions.outputs.head }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_TARGET: ${{ github.event.pull_request.base.ref }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
           set -euo pipefail
 
-          bash ci/check-impact.sh "$BASE_REVISION" "$HEAD_REVISION" |
+          impact_args=("$BASE_REVISION" "$HEAD_REVISION")
+
+          if [[ "$EVENT_NAME" == "pull_request" &&
+                "$PR_TARGET" == "main" &&
+                "$PR_HEAD_REPO" == "$GITHUB_REPOSITORY" ]]; then
+            impact_args+=(--selective)
+          fi
+
+          bash ci/check-impact.sh "${impact_args[@]}" |
             tee /tmp/infrastructure-impact.txt
 
           if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
