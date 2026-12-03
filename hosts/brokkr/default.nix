@@ -24,13 +24,13 @@
     IPv6AcceptRA = lib.mkForce false;
   };
 
-  # Restrict SSH to the administrator workstation.
+  # Restrict SSH to the management subnet.
   services.openssh.openFirewall = false;
 
   networking.nftables.enable = true;
 
   networking.firewall.extraInputRules = ''
-    ip saddr 192.168.178.20 tcp dport 22 accept
+    ip saddr 192.168.178.0/24 tcp dport 22 accept
   '';
 
   system.stateVersion = lib.mkForce "26.05";
