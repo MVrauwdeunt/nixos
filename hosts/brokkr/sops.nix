@@ -32,6 +32,12 @@
         restartUnits = [ "forgejo-runner.service" ];
       };
 
+      "renovate-github-token" = {
+        owner = "root";
+        group = "root";
+        mode = "0400";
+      };
+
       "renovate-token" = {
         owner = "root";
         group = "root";
