@@ -54,7 +54,7 @@ in
   options.apps.soulsync = {
     image = lib.mkOption {
       type = lib.types.str;
-      default = "docker.io/boulderbadgedad/soulsync:3.7.0@sha256:5dc5c3ace13f321a4d342b33baa8c09b34e4ed711aabf84bcf57e83f817c6a14";
+      default = "docker.io/boulderbadgedad/soulsync:3.7.1@sha256:bab60d904d968e3170a933793cf3c22a7fea0df0b1369c4a8b06c58a86f19236";
       description = "Official SoulSync stable container image.";
     };
 
