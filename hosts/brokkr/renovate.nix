@@ -91,6 +91,9 @@ in
       export RENOVATE_TOKEN
       RENOVATE_TOKEN=$(cat "$CREDENTIALS_DIRECTORY/renovate-token")
 
+      export RENOVATE_GITHUB_COM_TOKEN
+      RENOVATE_GITHUB_COM_TOKEN=$(cat "$CREDENTIALS_DIRECTORY/renovate-github-token")
+
       exec podman run \
         --rm \
         --name brokkr-renovate \
@@ -101,6 +104,7 @@ in
         --pids-limit=512 \
         --memory=2g \
         --cpus=2 \
+        --env RENOVATE_GITHUB_COM_TOKEN \
         --env RENOVATE_TOKEN \
         --env RENOVATE_PLATFORM \
         --env RENOVATE_ENDPOINT \
@@ -124,6 +128,7 @@ in
 
       LoadCredential = [
         "renovate-token:${config.sops.secrets."renovate-token".path}"
+        "renovate-github-token:${config.sops.secrets."renovate-github-token".path}"
       ];
 
       Delegate = true;
