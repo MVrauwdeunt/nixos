@@ -170,6 +170,19 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
+      - name: Prepare Hermes evaluation dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Realise dependencies required by Hermes import-from-derivation.
+          nix eval \
+            --no-update-lock-file \
+            --option allow-import-from-derivation true \
+            --option eval-cache false \
+            --raw \
+            .#nixosConfigurations.vili.config.system.build.toplevel.drvPath
+
       - name: Validate flake and deploy definitions
         shell: bash
         run: |
