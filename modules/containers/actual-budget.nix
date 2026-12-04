@@ -12,7 +12,7 @@ in
     (import ./common.nix {
       name = "actual-budget";
 
-      image = "ghcr.io/actualbudget/actual-server:26.10.0@sha256:24645e971da6bb1a1f953d6859e307a0b29be1e8b4130a35b3220c209b5b860c";
+      image = "ghcr.io/actualbudget/actual-server:26.12.0@sha256:8d54b6672b0f006b24280899baa16feb84f68b4e79b14040aaaed4227ebe3316";
 
       port = 5006;
       bindAddress = "127.0.0.1";
@@ -40,7 +40,7 @@ in
   options.apps.actual-budget = {
     image = lib.mkOption {
       type = lib.types.str;
-      default = "ghcr.io/actualbudget/actual-server:26.10.0@sha256:24645e971da6bb1a1f953d6859e307a0b29be1e8b4130a35b3220c209b5b860c";
+      default = "ghcr.io/actualbudget/actual-server:26.12.0@sha256:8d54b6672b0f006b24280899baa16feb84f68b4e79b14040aaaed4227ebe3316";
       description = "Actual Budget container image.";
     };
 
