@@ -26,7 +26,8 @@ let
       network: ""
       enable_ipv6: false
       privileged: false
-      valid_volumes: []
+      valid_volumes:
+        - /var/lib/nix-ci-cache
       options: "--volume=/var/lib/nix-ci-cache:/nix-ci-cache:ro"
       docker_host: "-"
       force_pull: true
