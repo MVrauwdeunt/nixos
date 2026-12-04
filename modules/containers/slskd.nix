@@ -4,7 +4,7 @@
   imports = [
     (import ./common.nix {
       name = "slskd";
-      image = "docker.io/slskd/slskd:0.26.2.0@sha256:d0963a3e5b16facd295bf4f2156dad0182f246b1b21a032cae12f5494c694843";
+      image = "docker.io/slskd/slskd:0.26.2@sha256:d0963a3e5b16facd295bf4f2156dad0182f246b1b21a032cae12f5494c694843";
       port = 5030;
       tailscaleDefault = true;
 
