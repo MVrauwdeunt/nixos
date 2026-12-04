@@ -7,7 +7,7 @@ import re
 import subprocess
 
 # Review the host/module routing before changing this revision.
-REVIEWED = "fe6ec186f90b00fc706582ee6cb74a0d4bd9f433"
+REVIEWED = "4f6a1ec0ab19db512b0d761d472f4da96f52d085"
 
 # These modules are imported by the indicated hosts at REVIEWED.
 OWNERS = {
