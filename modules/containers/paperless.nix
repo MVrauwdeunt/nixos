@@ -79,7 +79,7 @@ in
     (import ./common.nix {
       name = "paperless-redis";
 
-      image = "docker.io/library/redis:8.10.2@sha256:97ec88159e6d7cfb5ddef9015386087d58a912de80112f06ebdfa78fa5989901";
+      image = "docker.io/library/redis:8.12.0@sha256:56a1737794e36c3ebe8a4544a8ab421af3ab1a6488fb2238aec228c404933fed";
 
       port = 6379;
       publishedPorts = [ ];
