@@ -15,6 +15,11 @@ let
     runner:
       capacity: 1
       timeout: 3h
+      envs:
+        NIX_CONFIG: |
+          substitute = true
+          extra-substituters = file:///nix-ci-cache?priority=10
+          require-sigs = true
     cache:
       enabled: false
     container:
@@ -22,6 +27,7 @@ let
       enable_ipv6: false
       privileged: false
       valid_volumes: []
+      options: "--volume=/var/lib/nix-ci-cache:/nix-ci-cache:ro"
       docker_host: "-"
       force_pull: true
   '';
@@ -30,6 +36,10 @@ in
 {
   environment.systemPackages = [
     pkgs.forgejo-runner
+  ];
+
+  systemd.tmpfiles.rules = [
+    "d /var/lib/nix-ci-cache 0755 root root -"
   ];
 
   systemd.user.services.forgejo-podman = {
