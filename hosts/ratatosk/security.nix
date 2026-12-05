@@ -3,6 +3,7 @@
 {
   imports = [
     ../../modules/security/crowdsec.nix
+    ../../modules/security/acme-dane.nix
   ];
 
   asgard.security.crowdsec = {
@@ -44,5 +45,9 @@
         labels.type = "nginx";
       }
     ];
+  };
+  asgard.security.acmeDane = {
+    enable = true;
+    domain = "ratatosk.openmailbox.nl";
   };
 }
