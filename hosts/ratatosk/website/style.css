@@ -95,3 +95,33 @@ footer {
     color: var(--muted);
     font-style: italic;
 }
+
+.internetnl-badges {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin-top: 32px;
+}
+
+.internetnl-badges a {
+    display: inline-flex;
+    border-radius: 999px;
+}
+
+.internetnl-badges img {
+    display: block;
+    width: 200px;
+    max-width: 100%;
+    height: auto;
+}
+
+.internetnl-badges a:hover {
+    opacity: 0.85;
+}
+
+.internetnl-badges a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+}

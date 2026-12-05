@@ -8,6 +8,8 @@ let
     cp ${./website/index.html} "$out/index.html"
     cp ${./website/style.css} "$out/style.css"
     cp ${./website/nixos.svg} "$out/nixos.svg"
+    cp ${./website/internetnl-website.svg} "$out/internetnl-website.svg"
+    cp ${./website/internetnl-email.svg} "$out/internetnl-email.svg"
 
     cat > "$out/.well-known/security.txt" <<'SECURITY'
 Contact: mailto:postmaster@openmailbox.nl
