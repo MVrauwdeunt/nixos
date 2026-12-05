@@ -7,6 +7,8 @@ let
 in
 {
   security.acme = {
+    # Preserve the certificate key for DANE TLSA records.
+    certs.${mailHost}.extraLegoRenewFlags = [ "--reuse-key" ];
     acceptTerms = true;
     defaults.email = "postmaster@openmailbox.nl";
   };
