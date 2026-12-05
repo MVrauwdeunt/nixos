@@ -68,6 +68,9 @@ evaluate() {
 
       in {
         names = builtins.attrNames hosts;
+        deployNodes = if names == null then []
+          else builtins.attrNames
+            (builtins.getFlake \"git+file://${repo}?rev=${revision}\").deploy.nodes;
 
         systems = builtins.mapAttrs
           (name: host: host.config.system.build.toplevel.drvPath)
@@ -75,23 +78,64 @@ evaluate() {
       }"
 }
 
-# Evaluate the exact committed configurations.
-echo "Evaluating base configuration..."
-evaluate "$base" > "$tmpDir/base.json"
+evaluate_selected_head() {
+  nix eval \
+    --no-update-lock-file \
+    --option allow-import-from-derivation false \
+    --json \
+    --file ci/validate-hosts.nix \
+    --apply "f: f {
+      flakeRef = \"git+file://${repo}?rev=${head}\";
+      scopeJSON = ''$scope'';
+    }"
+}
 
-echo "Evaluating head configuration..."
-evaluate "$head" > "$tmpDir/head.json"
-
-# A selective report must never hide host additions/removals
-# or missing results.
-if [[ "$scope" != "null" ]]; then
+# Validate the selected results before generating an impact report.
+validate_selected_results() {
   jq -en --argjson scope "$scope" \
     --slurpfile base "$tmpDir/base.json" \
     --slurpfile head "$tmpDir/head.json" '
       ($base[0].names == $head[0].names) and
       (($base[0].systems | keys) == ($scope | sort)) and
-      (($head[0].systems | keys) == ($scope | sort))
+      (($head[0].systems | keys) == ($scope | sort)) and
+      all($base[0].systems[], $head[0].systems[];
+        type == "string" and endswith(".drv")) and
+      ($base[0].deployNodes | type == "array") and
+      all($base[0].deployNodes[]; type == "string") and
+      ($base[0].deployNodes == $head[0].deployNodes) and
+      ($head[0].deployChecks | type == "object") and
+      (if ([ $scope[] | . as $name |
+        select($base[0].deployNodes | index($name) != null) ] | length > 0)
+      then
+        ($head[0].deployChecks | keys) == ["deploy-activate", "deploy-schema"]
+      else
+        ($head[0].deployChecks | keys) == []
+      end) and
+      all($head[0].deployChecks[];
+        type == "string" and endswith(".drv"))
     ' >/dev/null
+}
+
+if [[ "$scope" != "null" ]]; then
+  echo "Evaluating base configuration..."
+  if evaluate "$base" > "$tmpDir/base.json" &&
+    echo "Evaluating head configuration..." &&
+    evaluate_selected_head > "$tmpDir/head.json" &&
+    validate_selected_results; then
+    echo "Selected host and deploy check derivations evaluated."
+  else
+    echo "Selective validation unavailable; falling back to full impact evaluation."
+    scope=null
+    echo "Impact scope: full"
+  fi
+fi
+
+if [[ "$scope" == "null" ]]; then
+  echo "Evaluating base configuration..."
+  evaluate "$base" > "$tmpDir/base.json"
+
+  echo "Evaluating head configuration..."
+  evaluate "$head" > "$tmpDir/head.json"
 fi
 
 jq -n \

@@ -9,6 +9,7 @@
     ./forgejo-runner.nix
     ./nix-ci-cache.nix
     ./renovate.nix
+    ./trivy-ci-cache.nix
   ];
 
   # Allow the administrator to deploy locally built store paths.

@@ -28,7 +28,8 @@ let
       privileged: false
       valid_volumes:
         - /var/lib/nix-ci-cache
-      options: "--volume=/var/lib/nix-ci-cache:/nix-ci-cache:ro"
+        - /var/lib/trivy-ci-cache
+      options: "--volume=/var/lib/nix-ci-cache:/nix-ci-cache:ro --volume=/var/lib/trivy-ci-cache:/trivy-ci-cache:ro"
       docker_host: "-"
       force_pull: true
   '';
