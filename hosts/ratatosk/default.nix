@@ -10,6 +10,7 @@
     ./network.nix
     ./mail.nix
     ./nginx.nix
+    ./website.nix
     ./sops.nix
     ./services.nix
     ./nextcloud.nix
