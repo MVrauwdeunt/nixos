@@ -62,14 +62,8 @@ python3 -B "$script_dir/plan-selective-scan.py" \
 
 echo "=== Preparing frozen Trivy databases ==="
 
-for option in --download-db-only --download-java-db-only; do
-    env -u GITHUB_TOKEN -u FORGEJO_TOKEN trivy image \
-        --cache-dir "$TRIVY_CACHE_DIR" \
-        --timeout 15m \
-        --skip-version-check \
-        --no-progress \
-        "$option"
-done
+python3 -B "$script_dir/trivy_databases.py" \
+    --cache-dir "$TRIVY_CACHE_DIR"
 
 export TRIVY_DB_PREPARED=1
 

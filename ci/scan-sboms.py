@@ -10,6 +10,7 @@ import tempfile
 from pathlib import Path
 
 from audit_common import DIGEST, ENGINE, REPORTS, require
+from trivy_databases import prepare_databases
 
 
 def execute(command):
@@ -23,22 +24,6 @@ def execute(command):
         check=True,
     )
 
-
-def prepare_databases(cache):
-    cache.mkdir(parents=True, exist_ok=True)
-
-    for option in (
-        "--download-db-only",
-        "--download-java-db-only",
-    ):
-        execute([
-            "trivy", "image",
-            "--cache-dir", str(cache),
-            "--timeout", "15m",
-            "--skip-version-check",
-            "--no-progress",
-            option,
-        ])
 
 
 def scan_sbom(entry, baseline, reports, sboms, cache):
