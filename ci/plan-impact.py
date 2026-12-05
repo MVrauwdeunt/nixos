@@ -1,50 +1,13 @@
 #!/usr/bin/env python3
-"""Conservative PR impact scope for reviewed, pinned-image-only updates."""
+"""Propose a conservative impact scope from both committed inventories."""
 
 import argparse
 import json
+from pathlib import Path
 import re
 import subprocess
 
-# Review the host/module routing before changing this revision.
-REVIEWED = "4f6a1ec0ab19db512b0d761d472f4da96f52d085"
 
-# These modules are imported by the indicated hosts at REVIEWED.
-OWNERS = {
-    "bifrost": "authelia caddy",
-    "mimir": "seerr prowlarr radarr sonarr bazarr lidarr sabnzbd soularr "
-             "soulsync slskd lidify profilarr houndarr gluetun arr-dashboard "
-             "jellyfin mediamtx",
-    "saga": "actual-budget actual-mcp allos allos-mcp mazanoke pdf paperless "
-            "dawarich wanderer filebrowser spoolman tasktrove karakeep mealie "
-            "adventurelog immich manyfold lubelogger wallos "
-            "actual-bunq-importer actual-wallos-importer",
-    "sif": "beszel forgejo netalertx unifi n8n garmin-bridge homelable "
-           "dependency-track homebox",
-    "vili": "open-webui litellm honcho",
-}
-
-ROUTES = {}
-
-for host, names in OWNERS.items():
-    for name in names.split():
-        ROUTES.setdefault(
-            f"modules/containers/{name}.nix", set()
-        ).add(host)
-
-ROUTES["hosts/bifrost/default.nix"] = {"bifrost"}
-
-# CI-only files reviewed as not part of any NixOS configuration.
-CI_ONLY = {
-    ".forgejo/workflows/nix-check.yml",
-    "ci/run-selective-pr-scan.py",
-    "ci/test-selective-pr-scan.py",
-    "ci/check-impact.sh",
-    "ci/plan-impact.py",
-    "ci/test-plan-impact.py",
-}
-
-# Preserve the registry and repository; mask only pinned tags/digests.
 PIN = re.compile(
     rb'"((?:docker\.io|ghcr\.io|lscr\.io|codeberg\.org|'
     rb'docker\.stirlingpdf\.com)/[a-zA-Z0-9._/-]+)'
@@ -85,66 +48,190 @@ def changes(base, head):
 
         yield path.decode("utf-8"), status == b"M" and regular
 
+MODULE = re.compile(r"modules/containers/[a-z0-9-]+\.nix")
 
-def reviewed_changes(base, head, allow_ci=False):
-    selected = set()
+SHARED = {
+    "modules/containers/common.nix",
+    "modules/containers/podman-compose.nix",
+}
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def pin_changes(base, head):
+    result = {}
 
     for path, regular in changes(base, head):
-        if allow_ci and path in CI_ONLY:
-            continue
+        require(
+            regular and MODULE.fullmatch(path)
+            and path not in SHARED,
+            f"Unsupported change: {path}",
+        )
 
-        if path not in ROUTES or not regular:
-            return None, f"Unreviewed change: {path}"
+        before = git("show", f"{base}:{path}")
+        after = git("show", f"{head}:{path}")
 
-        if not pin_only(
-            git("show", f"{base}:{path}"),
-            git("show", f"{head}:{path}"),
-        ):
-            return None, f"Non-pin change: {path}"
+        require(
+            pin_only(before, after),
+            f"Non-pin change: {path}",
+        )
 
-        selected.update(ROUTES[path])
+        pairs = {
+            (
+                old.group()[1:-1].decode(),
+                new.group()[1:-1].decode(),
+            )
+            for old, new in zip(
+                PIN.finditer(before),
+                PIN.finditer(after),
+            )
+            if old.group() != new.group()
+        }
 
-    return sorted(selected), "Reviewed image pin changes"
+        require(pairs, f"No changed pins: {path}")
+        result[path] = pairs
+
+    require(result, "No eligible image changes")
+    return result
+
+
+def inventory(revision):
+    script = Path(__file__).with_name(
+        "list-host-dependencies.sh"
+    )
+
+    result = json.loads(subprocess.check_output(
+        ["bash", str(script), revision],
+        timeout=180,
+    ))
+
+    require(
+        isinstance(result, dict) and result,
+        "Empty host inventory",
+    )
+
+    for host, data in result.items():
+        require(
+            re.fullmatch(r"[a-z][a-z0-9-]*", host),
+            "Invalid host name",
+        )
+
+        require(
+            isinstance(data, dict),
+            f"Invalid inventory: {host}",
+        )
+
+        modules = data["modules"]
+        images = data["images"]
+
+        require(
+            isinstance(modules, list) and modules
+            and all(isinstance(m, str) and m for m in modules),
+            f"Invalid modulegraph: {host}",
+        )
+
+        require(
+            isinstance(images, dict)
+            and all(
+                isinstance(i, str) and i
+                for i in images.values()
+            ),
+            f"Invalid OCI inventory: {host}",
+        )
+
+    return result
+
+
+def select(pins, before, after):
+    require(
+        before.keys() == after.keys(),
+        "Host inventory changed",
+    )
+
+    expected = {host: set() for host in before}
+
+    for host in before:
+        require(
+            before[host]["modules"] == after[host]["modules"],
+            f"Modulegraph changed: {host}",
+        )
+
+    for path, pairs in pins.items():
+        owners = [
+            host for host in before
+            if path in before[host]["modules"]
+        ]
+
+        require(owners, f"No module owner: {path}")
+
+        for host in owners:
+            expected[host].update(pairs)
+
+    selected = []
+
+    for host in sorted(before):
+        old = before[host]["images"]
+        new = after[host]["images"]
+
+        require(
+            old.keys() == new.keys(),
+            f"Container inventory changed: {host}",
+        )
+
+        observed = {
+            (old[k], new[k])
+            for k in old
+            if old[k] != new[k]
+        }
+
+        require(
+            observed == expected[host],
+            f"OCI changes do not match module routing: {host}",
+        )
+
+        if observed:
+            selected.append(host)
+
+    require(selected, "No affected OCI hosts")
+    return selected
 
 
 def plan(base, head):
     try:
-        # Never assume that old routing remains valid after a refactor.
-        git("merge-base", "--is-ancestor", REVIEWED, base)
+        base = git(
+            "rev-parse", "--verify", f"{base}^{{commit}}"
+        ).decode().strip()
+
+        head = git(
+            "rev-parse", "--verify", f"{head}^{{commit}}"
+        ).decode().strip()
+
         git("merge-base", "--is-ancestor", base, head)
 
-        checked, reason = reviewed_changes(
-            REVIEWED, base, allow_ci=True
-        )
-
-        if checked is None:
-            return {
-                "hosts": None,
-                "reason": f"Routing guard: {reason}",
-            }
-
-        selected, reason = reviewed_changes(base, head)
-
-        if not selected:
-            return {
-                "hosts": None,
-                "reason": reason if selected is None
-                else "No eligible image changes",
-            }
+        pins = pin_changes(base, head)
 
         return {
-            "hosts": selected,
-            "reason": reason,
+            "hosts": select(
+                pins,
+                inventory(base),
+                inventory(head),
+            ),
+            "reason": "Modulegraph and effective OCI changes agree",
         }
 
     except (
         OSError,
         ValueError,
-        subprocess.CalledProcessError,
+        KeyError,
+        TypeError,
+        subprocess.SubprocessError,
     ) as exc:
         return {
             "hosts": None,
-            "reason": f"Scope unavailable: {exc}",
+            "reason": f"Full evaluation required: {exc}",
         }
 
 
