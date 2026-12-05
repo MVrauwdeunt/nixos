@@ -24,7 +24,7 @@
     };
 
     ratatosk = {
-      hostname = "168.119.229.56";
+      hostname = "ratatosk.fiordland-gar.ts.net";
       sshUser = "zanbee";
       profiles.system = {
         user = "root";
