@@ -7,6 +7,7 @@
     ./tailscale.nix
     ./podman.nix
     ./forgejo-runner.nix
+    ./nix-ci-cache.nix
     ./renovate.nix
   ];
 
