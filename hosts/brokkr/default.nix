@@ -9,6 +9,7 @@
     ./forgejo-runner.nix
     ./nix-ci-cache.nix
     ./renovate.nix
+    ./maintenance.nix
     ./trivy-ci-cache.nix
   ];
 
