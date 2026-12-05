@@ -19,8 +19,10 @@
   };
 
   networking.firewall.allowedTCPPorts = [
-    22
     80
     443
   ];
+  # Restrict SSH access to the private management network.
+  services.openssh.openFirewall = false;
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 22 ];
 }

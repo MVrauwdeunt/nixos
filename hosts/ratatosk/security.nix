@@ -8,6 +8,7 @@
   asgard.security.crowdsec = {
     enable = true;
     firewallBouncer = true;
+    publicInterfaces = [ "ens3" ];
 
     extraCollections = [
       "crowdsecurity/postfix"

@@ -21,6 +21,12 @@ in
     firewallBouncer = lib.mkEnableOption
       "CrowdSec firewall remediation";
 
+    publicInterfaces = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [];
+      description = "Public interfaces subject to CrowdSec remediation.";
+    };
+
     extraCollections = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [];
@@ -81,7 +87,49 @@ in
       registerBouncer.enable = false;
 
       secrets.apiKeyPath = lib.mkIf cfg.firewallBouncer apiKeyFile;
+
+      settings.iptables_chains =
+        lib.mkIf (cfg.publicInterfaces != []) [
+          "ASGARD_CROWDSEC"
+        ];
     };
+
+    # Restrict CrowdSec remediation to public interfaces.
+    networking.firewall = lib.mkIf
+      (cfg.firewallBouncer && cfg.publicInterfaces != []) {
+        extraCommands = ''
+          for fw in iptables ip6tables; do
+            $fw -w -N ASGARD_CROWDSEC 2>/dev/null || true
+
+            ${lib.concatMapStringsSep "\n" (iface: ''
+              while $fw -w -C INPUT -i ${lib.escapeShellArg iface} -j ASGARD_CROWDSEC 2>/dev/null; do
+                $fw -w -D INPUT -i ${lib.escapeShellArg iface} -j ASGARD_CROWDSEC
+              done
+
+              $fw -w -I INPUT 1 -i ${lib.escapeShellArg iface} -j ASGARD_CROWDSEC
+            '') cfg.publicInterfaces}
+          done
+        '';
+
+        extraStopCommands = ''
+          for fw in iptables ip6tables; do
+            ${lib.concatMapStringsSep "\n" (iface: ''
+              while $fw -w -C INPUT -i ${lib.escapeShellArg iface} -j ASGARD_CROWDSEC 2>/dev/null; do
+                $fw -w -D INPUT -i ${lib.escapeShellArg iface} -j ASGARD_CROWDSEC
+              done
+            '') cfg.publicInterfaces}
+          done
+        '';
+      };
+
+    assertions = [
+      {
+        assertion =
+          !(cfg.firewallBouncer && cfg.publicInterfaces != [])
+          || !config.networking.nftables.enable;
+        message = "CrowdSec publicInterfaces currently requires iptables.";
+      }
+    ];
 
     # Register the bouncer without modifying CrowdSec's state directory.
     systemd.services.asgard-crowdsec-bouncer-register =
