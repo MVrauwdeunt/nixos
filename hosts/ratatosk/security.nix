@@ -7,6 +7,41 @@
 
   asgard.security.crowdsec = {
     enable = true;
-    firewallBouncer = false;
+    firewallBouncer = true;
+
+    extraCollections = [
+      "crowdsecurity/postfix"
+      "crowdsecurity/dovecot"
+      "crowdsecurity/nginx"
+    ];
+
+    extraGroups = [
+      "nginx"
+    ];
+
+    extraAcquisitions = [
+      {
+        source = "journalctl";
+        journalctl_filter = [
+          "_SYSTEMD_UNIT=postfix.service"
+        ];
+        labels.type = "syslog";
+      }
+      {
+        source = "journalctl";
+        journalctl_filter = [
+          "_SYSTEMD_UNIT=dovecot.service"
+        ];
+        labels.type = "syslog";
+      }
+      {
+        source = "file";
+        filenames = [
+          "/var/log/nginx/access.log"
+          "/var/log/nginx/error.log"
+        ];
+        labels.type = "nginx";
+      }
+    ];
   };
 }
