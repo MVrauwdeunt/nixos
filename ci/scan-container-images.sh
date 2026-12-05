@@ -49,33 +49,9 @@ if [[ "$freeze_db" == "1" ]] && grep -q '[^[:space:]]' "$image_list"; then
     if [[ "${TRIVY_DB_PREPARED:-0}" == "1" ]]; then
         echo "Using previously prepared Trivy databases."
     else
-    echo "=== Preparing frozen Trivy databases ==="
-
-    echo "Downloading vulnerability database..."
-
-    if ! env -u GITHUB_TOKEN trivy image \
-        --cache-dir "$cache_dir" \
-        --timeout 15m \
-        --skip-version-check \
-        --no-progress \
-        --download-db-only; then
-
-        echo "ERROR: Vulnerability database download failed." >&2
-        exit 1
-    fi
-
-    echo "Downloading Java database..."
-
-    if ! env -u GITHUB_TOKEN trivy image \
-        --cache-dir "$cache_dir" \
-        --timeout 15m \
-        --skip-version-check \
-        --no-progress \
-        --download-java-db-only; then
-
-        echo "ERROR: Java database download failed." >&2
-        exit 1
-    fi
+        script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+        python3 -B "$script_dir/trivy_databases.py" \
+            --cache-dir "$cache_dir"
 
     fi
 
