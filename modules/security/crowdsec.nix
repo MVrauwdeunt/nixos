@@ -17,6 +17,16 @@ in
       openFirewall = false;
       autoUpdateService = true;
 
+      settings = {
+        lapi.credentialsFile =
+          "/var/lib/crowdsec/state/local_api_credentials.yaml";
+
+        general.api.server = {
+          enable = true;
+          listen_uri = "127.0.0.1:8080";
+        };
+      };
+
       hub.collections = [
         "crowdsecurity/linux"
         "crowdsecurity/sshd"
