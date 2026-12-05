@@ -9,6 +9,24 @@ in
 
     firewallBouncer = lib.mkEnableOption
       "CrowdSec firewall remediation";
+
+    extraCollections = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [];
+      description = "Additional host-specific CrowdSec collections.";
+    };
+
+    extraAcquisitions = lib.mkOption {
+      type = lib.types.listOf lib.types.attrs;
+      default = [];
+      description = "Additional host-specific log acquisitions.";
+    };
+
+    extraGroups = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [];
+      description = "Additional groups for log file access.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -27,10 +45,10 @@ in
         };
       };
 
-      hub.collections = [
+      hub.collections = lib.unique ([
         "crowdsecurity/linux"
         "crowdsecurity/sshd"
-      ];
+      ] ++ cfg.extraCollections);
 
       localConfig.acquisitions = [
         {
@@ -40,11 +58,15 @@ in
           ];
           labels.type = "syslog";
         }
-      ];
+      ] ++ cfg.extraAcquisitions;
     };
+
+    systemd.services.crowdsec.serviceConfig.SupplementaryGroups =
+      cfg.extraGroups;
 
     services.crowdsec-firewall-bouncer = {
       enable = cfg.firewallBouncer;
+      registerBouncer.enable = cfg.firewallBouncer;
     };
   };
 }
