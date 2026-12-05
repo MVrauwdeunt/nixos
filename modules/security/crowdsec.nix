@@ -1,7 +1,18 @@
-{ config, lib, ... }:
+{ config, lib, pkgs, ... }:
 
 let
   cfg = config.asgard.security.crowdsec;
+  crowdsec = config.services.crowdsec;
+
+  bouncerName = "asgard-firewall-bouncer";
+  bouncerStateDir = "/var/lib/asgard-crowdsec-bouncer";
+  apiKeyFile = "${bouncerStateDir}/api-key.cred";
+
+  # Generate the same configuration as the upstream CrowdSec module.
+  configFile = (pkgs.formats.yaml { }).generate
+    "crowdsec.yaml" crowdsec.settings.general;
+
+  cscli = "${lib.getExe' crowdsec.package "cscli"} -c ${configFile}";
 in
 {
   options.asgard.security.crowdsec = {
@@ -64,9 +75,92 @@ in
     systemd.services.crowdsec.serviceConfig.SupplementaryGroups =
       cfg.extraGroups;
 
+    # Disable the broken upstream automatic registration.
     services.crowdsec-firewall-bouncer = {
       enable = cfg.firewallBouncer;
-      registerBouncer.enable = cfg.firewallBouncer;
+      registerBouncer.enable = false;
+
+      secrets.apiKeyPath = lib.mkIf cfg.firewallBouncer apiKeyFile;
     };
+
+    # Register the bouncer without modifying CrowdSec's state directory.
+    systemd.services.asgard-crowdsec-bouncer-register =
+      lib.mkIf cfg.firewallBouncer {
+        description = "Register Asgard CrowdSec Firewall Bouncer";
+
+        after = [ "crowdsec.service" ];
+        requires = [ "crowdsec.service" ];
+        before = [ "crowdsec-firewall-bouncer.service" ];
+
+        path = [
+          pkgs.coreutils
+          pkgs.jq
+        ];
+
+        serviceConfig = {
+          Type = "oneshot";
+          User = crowdsec.user;
+          Group = crowdsec.group;
+
+          DynamicUser = false;
+          StateDirectory = "asgard-crowdsec-bouncer";
+          StateDirectoryMode = "0700";
+          UMask = "0077";
+
+          NoNewPrivileges = true;
+          PrivateTmp = true;
+          PrivateDevices = true;
+          ProtectHome = true;
+          ProtectSystem = "strict";
+
+          ReadWritePaths = [
+            "/var/lib/crowdsec"
+            bouncerStateDir
+          ];
+        };
+
+        script = ''
+          set -euo pipefail
+
+          # Check registration without exposing credentials.
+          registrations="$(${cscli} bouncers list --output json)"
+
+          if printf '%s\n' "$registrations" |
+            jq -e 'any(.[]; .name == "${bouncerName}")' >/dev/null
+          then
+            if [ -s "${apiKeyFile}" ]; then
+              echo "Bouncer already registered."
+              exit 0
+            fi
+
+            echo "Bouncer registered but API key is missing."
+            exit 1
+          fi
+
+          # Generate and store the API key atomically.
+          tmp="$(mktemp "${bouncerStateDir}/api-key.XXXXXX")"
+          trap 'rm -f "$tmp"' EXIT
+
+          ${cscli} bouncers add \
+            --output raw -- "${bouncerName}" > "$tmp"
+
+          test -s "$tmp"
+          chmod 0600 "$tmp"
+          mv -f "$tmp" "${apiKeyFile}"
+
+          echo "Bouncer registration completed."
+        '';
+      };
+
+    systemd.services.crowdsec-firewall-bouncer =
+      lib.mkIf cfg.firewallBouncer {
+        after = [
+          "asgard-crowdsec-bouncer-register.service"
+        ];
+
+        requires = [
+          "asgard-crowdsec-bouncer-register.service"
+        ];
+      };
   };
 }
