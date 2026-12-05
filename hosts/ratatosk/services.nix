@@ -1,14 +1,10 @@
-# hosts/ratatosk/services.nix
-
 { lib, ... }:
 
 {
   apps.beszel-agent.enable = true;
 
-  services.tailscale.extraUpFlags = lib.mkForce [
-    "--advertise-tags=tag:nixos"
-    "--ssh"
-  ];
+  # Use the restricted tailnet access policy.
+  my.tailscale.tags = [ "ratatosk" ];
 
   services.tailscale.useRoutingFeatures =
     lib.mkForce "client";
