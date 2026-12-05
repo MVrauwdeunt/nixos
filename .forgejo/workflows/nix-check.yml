@@ -68,6 +68,7 @@ jobs:
           python3 -B ci/test-selective-audit.py
           python3 -B ci/test-selective-pr-scan.py
           python3 -B ci/test-plan-impact.py
+          python3 -B ci/test-check-impact.py
           python3 -B ci/test-compare-audits.py
           python3 -B ci/test-fetch-previous-audit.py
 
