@@ -13,6 +13,7 @@ in
     package = pkgs.nextcloud34;
 
     https = true;
+    nginx.hstsMaxAge = 31536000;
 
     database.createLocally = true;
     configureRedis = true;
