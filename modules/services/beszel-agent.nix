@@ -8,6 +8,10 @@ in
 {
   options.apps.beszel-agent = {
     enable = mkEnableOption "Beszel agent";
+
+    sshOnly = mkEnableOption ''
+      SSH-only monitoring over Tailscale
+    '';
   };
 
   config = mkIf cfg.enable {
@@ -17,7 +21,33 @@ in
 
     services.beszel.agent = {
       enable = true;
-      environmentFile = config.sops.secrets."beszel/agent".path;
+      openFirewall = false;
+
+      environmentFile =
+        config.sops.secrets."beszel/agent".path;
     };
+
+    systemd.services.beszel-agent = {
+      environment.DATA_DIR = "/var/lib/beszel-agent";
+
+      serviceConfig = {
+        # Persist agent state across service restarts.
+        StateDirectory = "beszel-agent";
+        StateDirectoryMode = "0700";
+
+        # Disable outgoing WebSocket connections in SSH-only mode.
+        UnsetEnvironment = optionals cfg.sshOnly [
+          "HUB_URL"
+          "TOKEN"
+          "TOKEN_FILE"
+          "DISABLE_SSH"
+          "LISTEN"
+        ];
+      };
+    };
+
+    # Allow SSH monitoring through Tailscale only.
+    networking.firewall.interfaces.tailscale0.allowedTCPPorts =
+      optionals cfg.sshOnly [ 45876 ];
   };
 }

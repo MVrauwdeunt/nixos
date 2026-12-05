@@ -1,7 +1,10 @@
 { lib, ... }:
 
 {
-  apps.beszel-agent.enable = true;
+  apps.beszel-agent = {
+    enable = true;
+    sshOnly = true;
+  };
 
   # Use the restricted tailnet access policy.
   my.tailscale.tags = [ "ratatosk" ];
