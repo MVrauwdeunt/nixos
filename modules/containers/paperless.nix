@@ -9,7 +9,7 @@ in
     (import ./common.nix {
       name = "paperless";
 
-      image = "ghcr.io/paperless-ngx/paperless-ngx:3.3.4@sha256:9bc6e8248891bcfa6f52fffe8b81e4ea8cae75790c3ec1b9906961a7ba55c969";
+      image = "ghcr.io/paperless-ngx/paperless-ngx:3.5.1@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9";
 
       port = 8000;
       containerPort = 8000;
