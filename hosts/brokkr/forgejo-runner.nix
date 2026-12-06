@@ -7,7 +7,9 @@ let
   runtimeDir = "/run/user/1001";
   podmanSocket = "${runtimeDir}/forgejo-podman.sock";
 
-  ciImage = "forgejo.fiordland-gar.ts.net/zanbee/brokkr-ci@sha256:63858701698990f1f60ace0d9273813d8eac8fbb0b236e3726ff9a5d4481061b";
+  # The first entry is the active CI image.
+  ciImages = builtins.fromJSON (builtins.readFile ./ci-images.json);
+  ciImage = builtins.head ciImages;
 
   runnerConfig = pkgs.writeText "forgejo-runner.yaml" ''
     log:
