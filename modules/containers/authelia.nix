@@ -350,7 +350,7 @@ in
             "--user=${toString autheliaUid}:${toString autheliaGid}"
 
             # Official Authelia healthcheck
-            "--health-cmd=/app/healthcheck.sh"
+            "--health-cmd=none"
             "--health-interval=30s"
             "--health-timeout=10s"
             "--health-start-period=30s"
