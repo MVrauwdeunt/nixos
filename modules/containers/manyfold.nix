@@ -5,7 +5,7 @@ let
   cfg = config.apps.manyfold;
 
   defaultImage =
-    "ghcr.io/manyfold3d/manyfold-solo:0.153.0@sha256:161109b917a158b5efd8478a437e9900db7bdc57235c167aa70d5ad69425fc31";
+    "ghcr.io/manyfold3d/manyfold-solo:0.154.4@sha256:ecffe1f17f940646e76a089578e0220e51a9e753f0ef31c68638cbd505880916";
 in
 {
   imports = [
