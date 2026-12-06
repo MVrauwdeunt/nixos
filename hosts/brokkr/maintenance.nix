@@ -78,7 +78,7 @@ in
   systemd.services.brokkr-image-maintenance = {
     description = "Remove obsolete Brokkr CI images";
 
-    requires = runner.requires;
+    inherit (runner) requires;
 
     after = runner.requires ++ [
       "forgejo-runner.service"
