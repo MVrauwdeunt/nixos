@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import runpy
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -89,6 +90,77 @@ class RetentionTests(unittest.TestCase):
         ages[1] = -1
         with self.assertRaises(ValueError):
             plan(listing(10, ages), NOW)
+
+
+class SystemTargetTests(unittest.TestCase):
+
+    def setUp(self):
+        self.resolve = plan.__globals__["system_target"]
+        self.env = {}
+
+        name = "nixos-system-brokkr-test"
+
+        self.native = Path("/nix/store/" + "a" * 32 + "-" + name)
+        self.wrapper = Path(
+            "/nix/store/" + "b" * 32 + "-activatable-" + name
+        )
+        self.other = Path("/nix/store/" + "c" * 32 + "-" + name)
+
+        resolver = patch.object(
+            Path, "resolve",
+            lambda path, strict=False: path,
+        )
+        resolver.start()
+        self.addCleanup(resolver.stop)
+
+    def test_native_system(self):
+        with patch("subprocess.check_output") as query:
+            self.assertEqual(
+                self.resolve(self.native, self.env),
+                self.native,
+            )
+            query.assert_not_called()
+
+    def test_deploy_rs_wrapper(self):
+        with patch(
+            "subprocess.check_output",
+            return_value=str(self.native) + "\n",
+        ):
+            self.assertEqual(
+                self.resolve(self.wrapper, self.env),
+                self.native,
+            )
+
+    def test_missing_system_reference(self):
+        with patch(
+            "subprocess.check_output",
+            return_value="",
+        ):
+            with self.assertRaises(ValueError):
+                self.resolve(self.wrapper, self.env)
+
+    def test_ambiguous_system_reference(self):
+        with patch(
+            "subprocess.check_output",
+            return_value=f"{self.native}\n{self.other}\n",
+        ):
+            with self.assertRaises(ValueError):
+                self.resolve(self.wrapper, self.env)
+
+    def test_unknown_profile_rejected(self):
+        unknown = Path("/nix/store/aaaaaaaa-unknown-profile")
+        with self.assertRaises(ValueError):
+            self.resolve(unknown, self.env)
+
+    def test_wrong_system_reference_rejected(self):
+        wrong = "/nix/store/aaaaaaaa-nixos-system-sif-test"
+
+        with patch(
+            "subprocess.check_output",
+            return_value=wrong + "\n",
+        ):
+            with self.assertRaises(ValueError):
+                self.resolve(self.wrapper, self.env)
 
 
 if __name__ == "__main__":
