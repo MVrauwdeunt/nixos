@@ -21,10 +21,7 @@ in
     config = {
       dbtype = "pgsql";
 
-      adminuser = "zanbee";
 
-      adminpassFile =
-        config.sops.secrets."ratatosk/nextcloud/admin-password".path;
     };
 
     settings = {

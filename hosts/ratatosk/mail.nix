@@ -21,7 +21,7 @@ in
 
     x509.useACMEHost = mailHost;
 
-    enableSubmission = true;
+    listeners.submission.enable = true;
     openFirewall = true;
 
     accounts = {
