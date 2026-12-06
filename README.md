@@ -1,62 +1,119 @@
-# NixOS infra (flakes)
+# Gladsheimr
 
-Declarative setup for multiple hosts (Hetzner + Proxmox) using NixOS flakes.
-Current status: **bifrost** (Hetzner, BIOS, non-disko).
+Declarative infrastructure managed with NixOS, Git and reproducible
+system configurations.
 
-## Quick start
+Gladsheimr combines a local Proxmox environment with external Hetzner
+servers. Its services are organised by responsibility, with shared
+NixOS modules, container definitions and automated validation.
 
-```bash
-# from within this repo
-sudo nixos-rebuild switch --flake .#bifrost
-nix flake show .
-```
+## Infrastructure
 
-## Add a new host (minimal interaction)
+| Host | Role |
+|---|---|
+| Bifrost | Public gateway and authentication |
+| Ratatosk | Mail, Nextcloud and web services |
+| Sif | Infrastructure management and development services |
+| Saga | Personal applications, documents and data |
+| Mimir | Media and entertainment |
+| Vili | AI services and assistants |
+| Brokkr | Continuous integration and dependency automation |
 
-1. Add one line to the `hosts` list in `flake.nix`, for example:
-   ```nix
-   { name = "thor"; platform = "proxmox"; firmware = "uefi"; disk = "/dev/sda"; useDisko = true; }
-   ```
-   > ⚠️ `useDisko = true` is **destructive**: it wipes the specified disk. Choose `firmware = "bios"` or `"uefi"` based on your VM/host.
+The flake also provides installer, generic VM and Proxmox VM
+configurations.
 
-2. Install from your workstation or an existing machine:
-   ```bash
-   nix run github:nix-community/nixos-anywhere --      --flake .#thor root@<host-ip>
-   ```
+## Technology
 
-## Repo layout (short)
+- NixOS flakes and pinned dependencies
+- Proxmox and Hetzner
+- Podman containers
+- Tailscale networking
+- SOPS-encrypted secrets
+- Forgejo and Forgejo Actions
+- Renovate dependency management
+- Trivy vulnerability scanning
+- CycloneDX software bills of materials
+- Dependency-Track
+- deploy-rs
 
-```
-modules/
-  base.nix
-  ssh-hardened.nix
-  users/zanbee.nix
-  network/{hetzner-cloud.nix, proxmox-bridge.nix}
-  disko-{bios,uefi}-ext4.nix
-hosts/
-  bifrost/
-    default.nix
-    hardware-configuration.nix   # only needed for non-disko hosts
-flake.nix
-```
+## Repository layout
+
+    .forgejo/workflows/  CI and security workflows
+    .githooks/           Local Git security checks
+    ci/                  CI tooling, image definitions and tests
+    deploy/              deploy-rs configuration
+    docs/                Architecture and operational documentation
+    hosts/               Host-specific configurations
+    modules/             Reusable NixOS modules
+    pkgs/                Custom packages
+    flake.nix            Infrastructure entry point
+    flake.lock           Locked flake dependencies
+    renovate.json        Dependency update policy
+
+## Documentation
+
+- [Infrastructure architecture](docs/architecture.md)
+- [Continuous Integration](docs/ci/README.md)
+- [CI security](docs/ci/security.md)
+- [CI maintenance and recovery](docs/ci/maintenance.md)
+- [CI production acceptance](docs/ci/acceptance.md)
+
+## Development workflow
+
+1. Create a branch from the current main branch.
+2. Modify the declarative configuration.
+3. Commit and push the changes to Forgejo.
+4. Open a pull request.
+5. Review the CI results and security findings.
+6. Merge the approved changes.
+7. Deploy explicitly to the intended host.
 
 ## Useful commands
 
-```bash
-# update inputs (refresh pins)
-nix flake update
+Run these commands from the repository root.
 
-# rebuild using an explicit path (avoids cwd confusion)
-sudo nixos-rebuild switch --flake /home/zanbee/projects/nixos#bifrost
+### Inspect the flake
 
-# rollback to previous system generation
-sudo nixos-rebuild switch --rollback
-```
+    nix flake show .
 
-## Tips & pitfalls
+### Evaluate a host
 
-- **Flakes + Git**: commit your changes; untracked files are ignored by flakes.
-- **Hostnames**: case-sensitive; `name = "bifrost"` → selector `#bifrost`, path `hosts/bifrost/`.
-- **Root SSH**: disabled; log in as user `zanbee` (wheel) with your SSH key.
-- **Hetzner**: IPv4 via DHCP /32 + IPv6 RA are handled by `modules/network/hetzner-cloud.nix`.
-- **Proxmox**: choose BIOS (simple) or UEFI (OVMF + EFI disk) and the matching disko module.
+    nix eval --raw \
+      .#nixosConfigurations.sif.config.system.build.toplevel.drvPath
+
+### Validate the flake
+
+    nix flake check --no-build --no-update-lock-file --show-trace
+
+The complete CI workflow also prepares Hermes evaluation dependencies.
+
+### Deploy a host
+
+    deploy .#sif
+
+Deployment is an explicit administrative operation.
+A successful CI run does not automatically deploy a configuration.
+
+### Enable local Git security hooks
+
+    git config core.hooksPath .githooks
+
+Gitleaks must be available locally for these hooks.
+
+## Operational principles
+
+- Git is the source of truth for declarative configuration.
+- Dependency changes must be reviewed and validated.
+- Secrets must not be committed in plaintext.
+- Container images should use immutable digests.
+- Automation must preserve recoverability.
+- Security findings must be reported without concealing uncertainty.
+- Deployment decisions must remain explicit and traceable.
+
+## Project status
+
+Continuous Integration has completed its initial production acceptance.
+
+Continuous Delivery and Continuous Deployment are separate development
+phases. Centralised infrastructure alerting through Home Assistant is
+planned separately.
