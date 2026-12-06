@@ -38,7 +38,7 @@ in
   ];
 
   # Retain useful logs without unlimited disk growth.
-  services.journald.extraConfig = "SystemMaxUse=500M";
+  services.journald.settings.Journal.SystemMaxUse = "500M";
 
   systemd.services.brokkr-nix-maintenance = {
     description = "Brokkr Nix generation retention and store maintenance";

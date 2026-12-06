@@ -9,6 +9,7 @@
 
     ./network.nix
     ./mail.nix
+    ./dns.nix
     ./nginx.nix
     ./website.nix
     ./sops.nix

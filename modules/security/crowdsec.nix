@@ -8,9 +8,8 @@ let
   bouncerStateDir = "/var/lib/asgard-crowdsec-bouncer";
   apiKeyFile = "${bouncerStateDir}/api-key.cred";
 
-  # Generate the same configuration as the upstream CrowdSec module.
-  configFile = (pkgs.formats.yaml { }).generate
-    "crowdsec.yaml" crowdsec.settings.general;
+  # Use the upstream CrowdSec configuration.
+  configFile = "${crowdsec.settings.config.config_paths.config_dir}/config.yaml";
 
   cscli = "${lib.getExe' crowdsec.package "cscli"} -c ${configFile}";
 in
@@ -49,14 +48,13 @@ in
   config = lib.mkIf cfg.enable {
     services.crowdsec = {
       enable = true;
-      openFirewall = false;
       autoUpdateService = true;
 
       settings = {
-        lapi.credentialsFile =
+        config.api.client.credentials_path =
           "/var/lib/crowdsec/state/local_api_credentials.yaml";
 
-        general.api.server = {
+        config.api.server = {
           enable = true;
           listen_uri = "127.0.0.1:8080";
         };
@@ -67,7 +65,7 @@ in
         "crowdsecurity/sshd"
       ] ++ cfg.extraCollections);
 
-      localConfig.acquisitions = [
+      settings.acquisitions = [
         {
           source = "journalctl";
           journalctl_filter = [
