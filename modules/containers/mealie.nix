@@ -9,7 +9,7 @@ in
     (import ./common.nix {
       name = "mealie";
 
-      image = "ghcr.io/mealie-recipes/mealie:v3.29.0@sha256:78eb28b8776d0bad40c5e605c72b3f4f5976793e491558c7dcbdfc04c835d4bc";
+      image = "ghcr.io/mealie-recipes/mealie:v3.32.0@sha256:fcf6e2da559d9cc5f8409218c735a5d95d41ba3dfb1796013807acea8258a112";
 
       port = 9000;
       bindAddress = "127.0.0.1";
