@@ -24,6 +24,8 @@ in {
       FORGEJO__server__SSH_DOMAIN = cfg.sshDomain;
       FORGEJO__server__SSH_PORT = toString cfg.sshPort;
       FORGEJO__server__SSH_LISTEN_PORT = toString cfg.sshPort;
+      FORGEJO__actions__ARTIFACT_RETENTION_DAYS = "30";
+      FORGEJO__actions__LOG_RETENTION_DAYS = "30";
     };
     extraOptions = [ "--hostname=forgejo" "--userns=host" ];
   }) ];
