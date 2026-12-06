@@ -40,7 +40,7 @@ in {
   options.apps.netalertx = {
     image = lib.mkOption {
       type = lib.types.str;
-      default = "ghcr.io/jokob-sk/netalertx:26.10.24@sha256:df3fd09ac057c944d669b7fd819652ed87f0abae8e30e0cc24260ac34ebabb39";
+      default = "ghcr.io/jokob-sk/netalertx:26.11.1@sha256:8d72d553b7995fee7f8685ad138c49f7aa743480fd4a420fbb127950ba3d230d";
     };
     uid = lib.mkOption { type = lib.types.int; default = 20211; };
     gid = lib.mkOption { type = lib.types.int; default = 20211; };
