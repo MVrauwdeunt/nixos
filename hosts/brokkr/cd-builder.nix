@@ -20,7 +20,8 @@ in
     extraGroups = [];
   };
 
-  systemd.services.brokkr-cd-plan = {
+  systemd.services = let
+    planner = {
     description = "Evaluate and plan managed NixOS systems";
 
     wants = [
@@ -40,6 +41,7 @@ in
       pkgs.jq
       pkgs.python3
       pkgs.coreutils
+      pkgs.util-linux
     ];
 
     environment = {
@@ -52,6 +54,13 @@ in
 
     script = ''
       set -euo pipefail
+
+      # Serialize planning and build operations.
+      exec 9>"$STATE_DIRECTORY/.lock"
+      flock -n 9 || {
+        echo "ERROR: Another CD operation is active" >&2
+        exit 1
+      }
 
       # Check available storage before evaluation.
       available=$(df -B1 --output=avail "$STATE_DIRECTORY" | tail -n1)
@@ -164,6 +173,23 @@ in
       PrivateTmp = true;
       ProtectSystem = "strict";
       ProtectHome = true;
+    };
+    };
+  in {
+    brokkr-cd-plan = planner;
+
+    brokkr-cd-build = planner // {
+      description = "Plan and build managed NixOS systems";
+
+      script = planner.script + ''
+        ${pkgs.bash}/bin/bash ${../../cd/build-hosts.sh} \
+          "$STATE_DIRECTORY/latest-plan.json" \
+          "$STATE_DIRECTORY"
+      '';
+
+      serviceConfig = planner.serviceConfig // {
+        TimeoutStartSec = "2h";
+      };
     };
   };
 }
