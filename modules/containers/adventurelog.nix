@@ -98,7 +98,7 @@ in
         "--health-interval=15s"
         "--health-timeout=5s"
         "--health-retries=5"
-        "--health-start-period=60s"
+        "--health-start-period=600s"
       ];
     })
 
@@ -263,11 +263,11 @@ in
 
       serviceConfig = {
         Type = "oneshot";
-        TimeoutStartSec = "150s";
+        TimeoutStartSec = "750s";
       };
 
       script = ''
-        for i in $(${pkgs.coreutils}/bin/seq 1 120); do
+        for i in $(${pkgs.coreutils}/bin/seq 1 600); do
           status=$(${pkgs.podman}/bin/podman inspect adventureapi \
             --format '{{if .State.Health}}{{.State.Health.Status}}{{end}}' 2>/dev/null || true)
 
