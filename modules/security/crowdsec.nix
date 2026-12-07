@@ -51,6 +51,15 @@ in
       autoUpdateService = true;
 
       settings = {
+        config.config_paths = {
+          data_dir = "/var/lib/crowdsec/state";
+          hub_dir = "/var/lib/crowdsec/state/hub/";
+          index_path = "/var/lib/crowdsec/state/hub/.index.json";
+        };
+
+        config.db_config.db_path =
+          "/var/lib/crowdsec/state/crowdsec.db";
+
         config.api.client.credentials_path =
           "/var/lib/crowdsec/state/local_api_credentials.yaml";
 
