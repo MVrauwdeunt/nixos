@@ -19,8 +19,8 @@ in
       tailscaleDefault = true;
 
       directoryMode = "0750";
-      directoryOwner = "root";
-      directoryGroup = "root";
+      directoryOwner = "65532";
+      directoryGroup = "65532";
 
       usePuidPgid = false;
       disableHealthcheck = false;
