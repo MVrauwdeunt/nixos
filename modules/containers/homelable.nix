@@ -42,13 +42,13 @@ in
 
     backendImage = lib.mkOption {
       type = lib.types.str;
-      default = "ghcr.io/pouzor/homelable-backend:3.6.0@sha256:1e501424e8c53989fcea1dc9311d46614ae159b2bfee4608a5c0cd5baee3e9dc";
+      default = "ghcr.io/pouzor/homelable-backend:3.8.0@sha256:f4f8b8061af27084c793803614e0009f3440fbbf7cc12033438868a86452d60a";
       description = "Container image for the Homelable backend.";
     };
 
     frontendImage = lib.mkOption {
       type = lib.types.str;
-      default = "ghcr.io/pouzor/homelable-frontend:3.6.0@sha256:5950f4905da2ea92b2a3870066399e718987a4a23d16c368935b9ddb7901635a";
+      default = "ghcr.io/pouzor/homelable-frontend:3.8.0@sha256:629a18054f13b54e9c6dfbab059aca27bbf4bcc083a8366d43706d59aa5c6520";
       description = "Container image for the Homelable frontend.";
     };
 
@@ -56,7 +56,7 @@ in
       enable = lib.mkEnableOption "Homelable MCP server";
       image = lib.mkOption {
         type = lib.types.str;
-        default = "ghcr.io/pouzor/homelable-mcp:3.6.0@sha256:42838c0733b6443bcb6aaa3310f39daa8e700817ddb1f4466ff58d5cc0013c85";
+        default = "ghcr.io/pouzor/homelable-mcp:3.8.0@sha256:995aa4bdf0c1f28a651cf4f025cb26bb325df70c06d5066f998dafdc522a5a1c";
         description = "Homelable MCP container image.";
       };
       port = lib.mkOption {
