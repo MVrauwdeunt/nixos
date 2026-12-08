@@ -3,6 +3,7 @@
 let
   enabledApps = [
     "beszel"
+    "overlook"
     "forgejo"
     "netalertx"
     "unifi"
