@@ -33,6 +33,7 @@ in
         "--read-only"
         "--cap-drop=ALL"
         "--security-opt=no-new-privileges"
+        "--dns=100.100.100.100"
       ];
     })
   ];
