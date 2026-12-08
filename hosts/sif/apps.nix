@@ -4,6 +4,7 @@ let
   enabledApps = [
     "beszel"
     "overlook"
+    "parse-dmarc"
     "forgejo"
     "netalertx"
     "unifi"

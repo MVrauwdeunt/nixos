@@ -44,6 +44,11 @@ in
           config.sops.secrets."ratatosk/mail/zanbee-password".path;
       };
 
+      "dmarc@openmailbox.nl" = {
+        passwordFile =
+          config.sops.secrets."sif/parse-dmarc/imap-password".path;
+      };
+
       "paperless@openmailbox.nl" = {
         passwordFile =
           config.sops.secrets."ratatosk/mail/paperless-password".path;
