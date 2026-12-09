@@ -49,7 +49,7 @@ in
     image = lib.mkOption {
       type = lib.types.str;
       default =
-        "ghcr.io/berriai/litellm:1.112.2@sha256:3c608333c550304e7fbfa2bcfc0cb9d6a901bba99d9b797d0ea1e3dcb268ed6f";
+        "ghcr.io/berriai/litellm:1.113.0@sha256:fa0193a7d76e0c23df25d7dc1012724a18e833267242572001a7b470f4e1c982";
       description = "LiteLLM container image reference.";
     };
 
