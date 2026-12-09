@@ -68,6 +68,7 @@ in
       openWebui.enable = true;
       actualBudget.enable = true;
       wallos.enable = true;
+      forgejo.enable = true;
     };
 
     # SOPS secrets
