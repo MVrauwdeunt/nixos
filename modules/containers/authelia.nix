@@ -19,6 +19,9 @@ let
     ]
     ++ lib.optionals cfg.oidc.wallos.enable [
       ./authelia-clients/wallos.nix
+    ]
+    ++ lib.optionals cfg.oidc.forgejo.enable [
+      ./authelia-clients/forgejo.nix
     ];
 
   oidcClients =
@@ -97,6 +100,9 @@ in
 
       wallos.enable =
         lib.mkEnableOption "Wallos OIDC client";
+
+      forgejo.enable =
+        lib.mkEnableOption "Forgejo OIDC client";
     };
 
     users = lib.mkOption {
