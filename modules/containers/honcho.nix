@@ -40,7 +40,7 @@ in
     image = lib.mkOption {
       type = lib.types.str;
       default =
-        "ghcr.io/plastic-labs/honcho:v3.4.1@sha256:dc55e09c1df00374fc887b39d123d60b7a3556c9bbfdaea4b1d3da7a6fd87c36";
+        "ghcr.io/plastic-labs/honcho:v3.8.0@sha256:4ceff9c31676929e13bd88b880b5244c7d396e52b08a39147bc427126340d609";
       description = "Official Honcho container image";
     };
 

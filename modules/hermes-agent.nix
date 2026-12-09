@@ -378,7 +378,7 @@ HERMES_PYTHON
     package = hermesPackage;
 
     # Our own container CLI replaces the default host binary.
-    addToSystemPackages = false;
+    addToSystemPackages = true;
 
     # ----------------------------------------------------------
     # Podman container

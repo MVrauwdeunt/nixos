@@ -21,7 +21,7 @@ in
 
     x509.useACMEHost = mailHost;
 
-    enableSubmission = true;
+    listeners.submission.enable = true;
     openFirewall = true;
 
     accounts = {
@@ -42,6 +42,11 @@ in
       "zanbee@openmailbox.nl" = {
         passwordFile =
           config.sops.secrets."ratatosk/mail/zanbee-password".path;
+      };
+
+      "dmarc@openmailbox.nl" = {
+        passwordFile =
+          config.sops.secrets."sif/parse-dmarc/imap-password".path;
       };
 
       "paperless@openmailbox.nl" = {
