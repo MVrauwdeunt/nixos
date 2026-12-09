@@ -12,6 +12,7 @@
     ../../modules/tailscale-services.nix
     ../../modules/services/sbom-importer.nix
     ./apps.nix
+    ./nix-cache.nix
   ];
 
   services.sbom-importer = {
