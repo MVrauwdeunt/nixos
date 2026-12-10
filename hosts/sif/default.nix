@@ -13,6 +13,7 @@
     ../../modules/services/sbom-importer.nix
     ./apps.nix
     ./nix-cache.nix
+    ./cache-upload.nix
   ];
 
   services.sbom-importer = {
