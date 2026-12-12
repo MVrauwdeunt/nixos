@@ -18,9 +18,6 @@
 
   my.cd.comin.enable = true;
 
-  # End-to-end CD deployment test.
-  environment.etc."asgard-release".text = "CD pilot 001";
-
   infrastructure.podman.networks.arr-internal = true;
 
   # apps.beszel-agent.enable = true;
