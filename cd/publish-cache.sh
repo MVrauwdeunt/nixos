@@ -82,7 +82,7 @@ echo "========== Exporting signed closures =========="
 
 nix copy \
   --from daemon \
-  --to "file://$cache?secret-key=$signing_key" \
+  --to "file://$cache?compression=zstd&compression-level=3&secret-key=$signing_key" \
   "${closures[@]}"
 
 # Verify signatures before uploading.
