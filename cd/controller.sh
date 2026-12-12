@@ -9,11 +9,15 @@ failure="$STATE_DIRECTORY/last-failure"
 retry_delay=300
 
 # Run data access and Git operations without root privileges.
-as_user() {
+as_user() (
   local user=$1
   shift
-  setpriv --reuid="$user" --regid="$user" --clear-groups -- "$@"
-}
+
+  # Leave the private root-owned working directory.
+  cd /
+
+  exec setpriv --reuid="$user" --regid="$user" --clear-groups -- "$@"
+)
 
 valid_revision() {
   [[ "$1" =~ ^[0-9a-f]{40}$ ]]
