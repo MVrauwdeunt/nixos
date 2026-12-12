@@ -93,6 +93,8 @@ in
         max-jobs = 0
         builders =
         fallback = false
+        always-allow-substitutes = true
+        narinfo-cache-negative-ttl = 0
         require-sigs = true
         substituters = ${cacheUrl}
         trusted-public-keys = ${publicKey}
