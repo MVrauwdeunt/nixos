@@ -60,7 +60,7 @@
   systemd.timers.brokkr-cd-controller = {
     description = "Check for new CD release candidates";
 
-    # Enable automatic startup after acceptance testing.
+    wantedBy = [ "timers.target" ];
 
     timerConfig = {
       OnCalendar = "minutely";
