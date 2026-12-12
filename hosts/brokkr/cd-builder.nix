@@ -182,9 +182,47 @@ in
       description = "Plan and build managed NixOS systems";
 
       script = planner.script + ''
+        revision=$(jq -er '.revision' "$STATE_DIRECTORY/latest-plan.json")
+        handoff="/var/lib/brokkr-cd-handoff"
+
+        [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+
+        # Invalidate previous handoff before rebuilding.
+        rm -f "$handoff/$revision.json"
+
+        revision=$(jq -er '.revision' "$STATE_DIRECTORY/latest-plan.json")
+        handoff="/var/lib/brokkr-cd-handoff"
+
+        [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+
+        # Invalidate previous handoff before rebuilding.
+        rm -f "$handoff/$revision.json"
+
         ${pkgs.bash}/bin/bash ${../../cd/build-hosts.sh} \
           "$STATE_DIRECTORY/latest-plan.json" \
           "$STATE_DIRECTORY"
+
+        # Publish the completed build manifest atomically.
+        manifest=$(mktemp "$handoff/.manifest.XXXXXX")
+
+        install -m 0640 \
+          "$STATE_DIRECTORY/builds/$revision/result.json" \
+          "$manifest"
+
+        mv -T "$manifest" "$handoff/$revision.json"
+
+        echo "PASS: Build manifest available for publication"
+
+        # Publish the completed build manifest atomically.
+        manifest=$(mktemp "$handoff/.manifest.XXXXXX")
+
+        install -m 0640 \
+          "$STATE_DIRECTORY/builds/$revision/result.json" \
+          "$manifest"
+
+        mv -T "$manifest" "$handoff/$revision.json"
+
+        echo "PASS: Build manifest available for publication"
       '';
 
       serviceConfig = planner.serviceConfig // {
