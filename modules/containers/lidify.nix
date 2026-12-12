@@ -4,7 +4,7 @@
   imports = [
     (import ./common.nix {
       name = "lidify";
-      image = "docker.io/thewicklowwolf/lidify:0.2.11@sha256:3e99fa32bd5f4462e61d07ac949ca3443931f4a62a3cfcf443ec804814a2cd76";
+      image = "docker.io/thewicklowwolf/lidify:0.2.13@sha256:b8a2d9239583fd25c6c56581c6280e5376c9f5a4dc0b884c7fd180127af8ea65";
       port = 5000;
       tailscaleDefault = true;
 
