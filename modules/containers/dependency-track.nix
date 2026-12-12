@@ -54,12 +54,12 @@ in
     # Container images
     apiImage = lib.mkOption {
       type = lib.types.str;
-      default = "ghcr.io/dependencytrack/apiserver:5.2.2@sha256:cd5bed12ff30fd36980dbee2d6c3b177c37b99c63b60f5a5b15fbca0b31d0f38";
+      default = "ghcr.io/dependencytrack/apiserver:5.2.3@sha256:d676e488cd25b4d4fc20c0354521ae0a647778da2c8bb81482b8959c32474535";
     };
 
     frontendImage = lib.mkOption {
       type = lib.types.str;
-      default = "ghcr.io/dependencytrack/frontend:5.2.2@sha256:fd15b6cdc38692518a703eab0ed2867fa34e1276034cbe00773c61a9975cf719";
+      default = "ghcr.io/dependencytrack/frontend:5.2.3@sha256:14520c3742eecb1cb20d76824468264db56c40ead217445ac57a558c68b2d2a3";
     };
 
     postgresImage = lib.mkOption {
