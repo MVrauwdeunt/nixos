@@ -42,7 +42,7 @@ let
     AuthenticationMethods publickey
 
     AllowUsers cache-publisher@100.64.209.41
-    AuthorizedKeysFile ${authorizedKeys}
+    AuthorizedKeysFile /etc/ssh/cache-publisher-authorized-keys
 
     DisableForwarding yes
     PermitTTY no
@@ -55,6 +55,14 @@ let
   '';
 in
 {
+  # Install a regular file to satisfy OpenSSH StrictModes.
+  environment.etc."ssh/cache-publisher-authorized-keys" = {
+    source = authorizedKeys;
+    mode = "0444";
+    user = "root";
+    group = "root";
+  };
+
   users.groups.cache-publisher = {};
 
   users.users.cache-publisher = {
