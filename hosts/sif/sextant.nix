@@ -35,7 +35,7 @@
     publicUrl = "https://sextant.fiordland-gar.ts.net";
 
     # Keep fleet mutations disabled until the gate is ready.
-    write = false;
+    write = true;
     gate = "remote";
     gateUrl = "http://127.0.0.1:8093";
     extraArgs = [ "--release-cache" ];
