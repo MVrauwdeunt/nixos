@@ -36,7 +36,9 @@
 
     # Keep fleet mutations disabled until the gate is ready.
     write = false;
-    gate = "none";
+    gate = "remote";
+    gateUrl = "http://127.0.0.1:8093";
+    extraArgs = [ "--release-cache" ];
     allowUnvalidated = false;
 
     database.createLocally = true;
