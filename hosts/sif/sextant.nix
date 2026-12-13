@@ -1,25 +1,51 @@
-{ inputs, ... }:
+{ config, inputs, ... }:
 
 {
   imports = [
     inputs.sextant.nixosModules.default
   ];
 
+  sops.secrets."sextant/environment" = {
+    sopsFile = ./sextant-secrets.yaml;
+    key = "environment";
+    owner = "root";
+    group = "root";
+    mode = "0400";
+    restartUnits = [ "sextant.service" ];
+  };
+
   services.sextant = {
     enable = true;
     addr = "127.0.0.1:8092";
     publicUrl = "https://sextant.fiordland-gar.ts.net";
 
-    # Disable fleet mutations during initial integration.
+    # Keep fleet mutations disabled until the gate is ready.
     write = false;
     gate = "none";
     allowUnvalidated = false;
 
     database.createLocally = true;
     secureCookies = true;
+
+    oidc = {
+      issuer = "https://auth.gladsheimr.nl";
+      clientId = "sextant";
+      groupsClaim = "groups";
+
+      scopes = [
+        "openid"
+        "profile"
+        "email"
+        "groups"
+      ];
+    };
+
+    ownerGroups = [ "admins" ];
+
+    environmentFile =
+      config.sops.secrets."sextant/environment".path;
   };
 
-  # Expose Sextant through the existing Tailscale Services manager.
   my.tailscaleServices.local.sextant = {
     enable = true;
     serviceName = "sextant";
