@@ -1,0 +1,624 @@
+diff --git a/cmd/gate-runner/build.go b/cmd/gate-runner/build.go
+index 13d5a43..56df32d 100644
+--- a/cmd/gate-runner/build.go
++++ b/cmd/gate-runner/build.go
+@@ -9,10 +9,12 @@ import (
+ 	"io"
+ 	"net/http"
+ 	"os"
++	"os/exec"
+ 	"path/filepath"
+ 	"regexp"
+ 	"sort"
+ 	"strings"
++	"time"
+ )
+
+ type buildRequest struct {
+@@ -70,7 +72,7 @@ func (s *server) handleBuild(w http.ResponseWriter, r *http.Request) {
+ 		writeJSON(w, http.StatusUnauthorized, buildResponse{Phase: "failed", Detail: "unauthorized"})
+ 		return
+ 	}
+-	if s.publisher == nil && s.publishFn == nil {
++	if s.publisher == nil && s.publishFn == nil && s.publishCommand == "" {
+ 		writeJSON(w, http.StatusNotImplemented,
+ 			buildResponse{Phase: "failed", Detail: "release cache not configured on this runner"})
+ 		return
+@@ -146,6 +148,36 @@ func (s *server) recordVerdict(ctx context.Context, key string, req buildRequest
+
+ func (s *server) buildAtRev(ctx context.Context, req buildRequest) error {
+ 	return s.atRevision(ctx, req.Rev, "build", func(scratch string) error {
++		if s.publishCommand != "" {
++			// Fixed executable and argument vector, never a shell from a request.
++			if len(req.Rev) != 40 {
++				return fmt.Errorf("external publication requires a full commit hash")
++			}
++			ctx, cancel := context.WithTimeout(ctx, 6*time.Hour)
++			defer cancel()
++			cmd := exec.CommandContext(ctx, s.publishCommand, append([]string{scratch, req.Rev}, req.Hosts...)...)
++			cmd.Stderr = os.Stderr
++			out, err := cmd.Output()
++			if err != nil {
++				return fmt.Errorf("external build/publication failed (see runner log): %w", err)
++			}
++			var systems map[string]string
++			if err := json.Unmarshal(out, &systems); err != nil {
++				return fmt.Errorf("invalid publisher response: %w", err)
++			}
++			if len(systems) != len(req.Hosts) {
++				return fmt.Errorf("publisher did not verify every requested host")
++			}
++			for _, host := range req.Hosts {
++				if !strings.HasPrefix(systems[host], "/nix/store/") {
++					return fmt.Errorf("publisher missing closure for %s", host)
++				}
++			}
++			s.buildMu.Lock()
++			s.systems[buildKey(req.Rev, req.Hosts)] = systems
++			s.buildMu.Unlock()
++			return nil
++		}
+ 		if s.publishFn != nil {
+ 			return s.publishFn(ctx, scratch, req.Hosts)
+ 		}
+diff --git a/cmd/gate-runner/external_publish_test.go b/cmd/gate-runner/external_publish_test.go
+new file mode 100644
+index 0000000..2fde6ca
+--- /dev/null
++++ b/cmd/gate-runner/external_publish_test.go
+@@ -0,0 +1,46 @@
++package main
++
++import (
++	"context"
++	"os"
++	"os/exec"
++	"path/filepath"
++	"testing"
++)
++
++func TestExternalPublishReturnsVerifiedSystems(t *testing.T) {
++	s, _ := newBuildServer(t, nil)
++	command := filepath.Join(t.TempDir(), "publisher")
++	shell, err := exec.LookPath("sh")
++	if err != nil {
++		t.Fatal(err)
++	}
++	if err := os.WriteFile(command, []byte("#!"+shell+"\nprintf '%s' '{\"mimir\":\"/nix/store/test-system\"}'\n"), 0700); err != nil {
++		t.Fatal(err)
++	}
++	s.publishCommand = command
++	s.systems = map[string]map[string]string{}
++	body := `{"rev":"0123456789abcdef0123456789abcdef01234567","hosts":["mimir"]}`
++	postBuild(t, s, "sesame", body)
++	result := waitPhase(t, s, "sesame", body, "done")
++	if result.Systems["mimir"] != "/nix/store/test-system" {
++		t.Fatal(result)
++	}
++}
++func TestExternalPublishFailureNeverReportsDone(t *testing.T) {
++	s, _ := newBuildServer(t, nil)
++	command := filepath.Join(t.TempDir(), "publisher")
++	shell, err := exec.LookPath("sh")
++	if err != nil {
++		t.Fatal(err)
++	}
++	if err := os.WriteFile(command, []byte("#!"+shell+"\nexit 1\n"), 0700); err != nil {
++		t.Fatal(err)
++	}
++	s.publishCommand = command
++	s.systems = map[string]map[string]string{}
++	err = s.buildAtRev(context.Background(), buildRequest{Rev: "0123456789abcdef0123456789abcdef01234567", Hosts: []string{"mimir"}})
++	if err == nil {
++		t.Fatal("publication failure accepted")
++	}
++}
+diff --git a/cmd/gate-runner/main.go b/cmd/gate-runner/main.go
+index 3884b8a..5157fb3 100644
+--- a/cmd/gate-runner/main.go
++++ b/cmd/gate-runner/main.go
+@@ -20,35 +20,64 @@ import (
+ 	"code.overheid.nl/MinBZK/DAWO-Sextant/internal/adapters/pkgindex"
+ 	"code.overheid.nl/MinBZK/DAWO-Sextant/internal/platform/health"
+ 	"code.overheid.nl/MinBZK/DAWO-Sextant/internal/platform/logging"
++	"code.overheid.nl/MinBZK/DAWO-Sextant/internal/platform/pullgate"
+ )
+
+ func main() {
+ 	var (
+-		addr          = flag.String("addr", envOr("GATE_ADDR", "0.0.0.0:8090"), "listen address")
+-		workdir       = flag.String("workdir", envOr("GATE_WORKDIR", "/data/overlay"), "overlay clone directory")
+-		remote        = flag.String("remote", os.Getenv("GATE_OVERLAY_REMOTE"), "overlay git remote URL")
+-		branch        = flag.String("branch", envOr("GATE_OVERLAY_BRANCH", "main"), "overlay branch to track")
+-		variants      = flag.String("host-variants", os.Getenv("GATE_HOST_VARIANTS"), "comma-separated host suffixes, e.g. ,-sb")
+-		evalSecs      = flag.Int("eval-timeout", 120, "per-evaluation timeout, seconds")
+-		chunkSize     = flag.Int("chunk-size", envOrInt("GATE_CHUNK_SIZE", 50), "max host toplevels forced per nix process (bounds peak memory)")
+-		evalWorkers   = flag.Int("eval-workers", envOrInt("GATE_EVAL_WORKERS", 1), "concurrent eval batches; peak memory = workers x batch")
+-		cacheDir      = flag.String("cache-dir", envOr("GATE_CACHE_DIR", ""), "binary-cache directory to publish releases into (empty disables /build and /cache)")
+-		cacheKey      = flag.String("cache-key", envOr("GATE_CACHE_KEY_FILE", ""), "path to the nix signing secret key for published releases")
+-		logFormat     = flag.String("log-format", envOr("GATE_LOG_FORMAT", "text"), "log format: text|json")
+-		logLevel      = flag.String("log-level", envOr("GATE_LOG_LEVEL", "info"), "log level: debug|info|warn|error")
+-		maxConcurrent = flag.Int("max-concurrent", 4, "max /validate requests admitted to wait for the evaluation slot at once")
+-		evalJobs      = flag.String("eval-jobs", envOr("GATE_EVAL_JOBS", ""), "nix-eval-jobs binary; empty uses the in-process chunker")
+-		releaseChunk  = flag.Int("release-chunk-size", envOrInt("GATE_RELEASE_CHUNK_SIZE", 0), "host toplevels per nix process on the release build (0 = one invocation)")
+-		evalJobsMem   = flag.Int("eval-jobs-max-memory-mb", envOrInt("GATE_EVAL_JOBS_MAX_MEMORY_MB", 0), "per-worker memory ceiling for nix-eval-jobs, MB (0 = its default)")
+-		keepReleases  = flag.Int("keep-releases", envOrInt("GATE_KEEP_RELEASES", 3), "published releases whose closures stay in the cache, beyond the ones a ring pins")
+-		cacheFloorH   = flag.Int("cache-floor-hours", envOrInt("GATE_CACHE_FLOOR_HOURS", 6), "age below which a cache path is never swept, so a sweep cannot cut into a release being written")
+-		pkgIndexDir   = flag.String("package-index-dir", envOr("GATE_PACKAGE_INDEX_DIR", ""), "where the app library's NixOS package index is kept (empty: next to the overlay clone; off: no package search)")
+-		pkgSystem     = flag.String("package-system", envOr("GATE_PACKAGE_SYSTEM", "x86_64-linux"), "platform the package index evaluates nixpkgs for")
+-		pkgChunk      = flag.Int("package-chunk-size", envOrInt("GATE_PACKAGE_CHUNK_SIZE", 3000), "top-level attributes per nix process when building the package index (bounds peak memory)")
++		brokerAddr     = flag.String("broker-addr", "", "serve the pull broker instead of a runner (Sif only)")
++		pullURL        = flag.String("pull-url", "", "HTTPS broker origin; execute handlers without listening")
++		publishCommand = flag.String("publish-command", "", "absolute executable that builds and publishes via a separate trusted publisher")
++		addr           = flag.String("addr", envOr("GATE_ADDR", "0.0.0.0:8090"), "listen address")
++		workdir        = flag.String("workdir", envOr("GATE_WORKDIR", "/data/overlay"), "overlay clone directory")
++		remote         = flag.String("remote", os.Getenv("GATE_OVERLAY_REMOTE"), "overlay git remote URL")
++		branch         = flag.String("branch", envOr("GATE_OVERLAY_BRANCH", "main"), "overlay branch to track")
++		variants       = flag.String("host-variants", os.Getenv("GATE_HOST_VARIANTS"), "comma-separated host suffixes, e.g. ,-sb")
++		evalSecs       = flag.Int("eval-timeout", 120, "per-evaluation timeout, seconds")
++		chunkSize      = flag.Int("chunk-size", envOrInt("GATE_CHUNK_SIZE", 50), "max host toplevels forced per nix process (bounds peak memory)")
++		evalWorkers    = flag.Int("eval-workers", envOrInt("GATE_EVAL_WORKERS", 1), "concurrent eval batches; peak memory = workers x batch")
++		cacheDir       = flag.String("cache-dir", envOr("GATE_CACHE_DIR", ""), "binary-cache directory to publish releases into (empty disables /build and /cache)")
++		cacheKey       = flag.String("cache-key", envOr("GATE_CACHE_KEY_FILE", ""), "path to the nix signing secret key for published releases")
++		logFormat      = flag.String("log-format", envOr("GATE_LOG_FORMAT", "text"), "log format: text|json")
++		logLevel       = flag.String("log-level", envOr("GATE_LOG_LEVEL", "info"), "log level: debug|info|warn|error")
++		maxConcurrent  = flag.Int("max-concurrent", 4, "max /validate requests admitted to wait for the evaluation slot at once")
++		evalJobs       = flag.String("eval-jobs", envOr("GATE_EVAL_JOBS", ""), "nix-eval-jobs binary; empty uses the in-process chunker")
++		releaseChunk   = flag.Int("release-chunk-size", envOrInt("GATE_RELEASE_CHUNK_SIZE", 0), "host toplevels per nix process on the release build (0 = one invocation)")
++		evalJobsMem    = flag.Int("eval-jobs-max-memory-mb", envOrInt("GATE_EVAL_JOBS_MAX_MEMORY_MB", 0), "per-worker memory ceiling for nix-eval-jobs, MB (0 = its default)")
++		keepReleases   = flag.Int("keep-releases", envOrInt("GATE_KEEP_RELEASES", 3), "published releases whose closures stay in the cache, beyond the ones a ring pins")
++		cacheFloorH    = flag.Int("cache-floor-hours", envOrInt("GATE_CACHE_FLOOR_HOURS", 6), "age below which a cache path is never swept, so a sweep cannot cut into a release being written")
++		pkgIndexDir    = flag.String("package-index-dir", envOr("GATE_PACKAGE_INDEX_DIR", ""), "where the app library's NixOS package index is kept (empty: next to the overlay clone; off: no package search)")
++		pkgSystem      = flag.String("package-system", envOr("GATE_PACKAGE_SYSTEM", "x86_64-linux"), "platform the package index evaluates nixpkgs for")
++		pkgChunk       = flag.Int("package-chunk-size", envOrInt("GATE_PACKAGE_CHUNK_SIZE", 3000), "top-level attributes per nix process when building the package index (bounds peak memory)")
+ 	)
+ 	flag.Parse()
+
+ 	log := logging.New(os.Stderr, *logFormat, *logLevel)
++	if *brokerAddr != "" {
++		if *pullURL != "" || *publishCommand != "" {
++			log.Error("broker and worker modes are exclusive")
++			os.Exit(2)
++		}
++		broker, err := pullgate.NewBroker(os.Getenv("GATE_TOKEN"), os.Getenv("GATE_WORKER_TOKEN"))
++		if err != nil {
++			log.Error("broker config", "err", err)
++			os.Exit(2)
++		}
++		httpSrv := &http.Server{Addr: *brokerAddr, Handler: broker, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 310 * time.Second, MaxHeaderBytes: 16 << 10}
++		if err := httpSrv.ListenAndServe(); err != nil {
++			log.Error("broker stopped", "err", err)
++			os.Exit(1)
++		}
++		return
++	}
++	if *publishCommand != "" && (!filepath.IsAbs(*publishCommand) || *cacheDir != "" || *cacheKey != "") {
++		log.Error("external publisher requires an absolute executable and no local cache/key")
++		os.Exit(2)
++	}
++	if *pullURL != "" && (len(os.Getenv("GATE_TOKEN")) < 32 || len(os.Getenv("GATE_WORKER_TOKEN")) < 32) {
++		log.Error("pull mode requires both tokens")
++		os.Exit(2)
++	}
+ 	if *remote == "" {
+ 		log.Error("no overlay remote configured (GATE_OVERLAY_REMOTE)")
+ 		os.Exit(2)
+@@ -97,16 +126,17 @@ func main() {
+ 				log.Info("evaluation retried", "reason", reason)
+ 			},
+ 		},
+-		sem:          make(chan struct{}, *maxConcurrent),
+-		token:        token,
+-		cacheToken:   os.Getenv("CACHE_TOKEN"),
+-		consoleURL:   strings.TrimRight(os.Getenv("SEXTANT_CONSOLE_URL"), "/"),
+-		verified:     map[string]time.Time{},
+-		builds:       map[string]*buildResponse{},
+-		systems:      map[string]map[string]string{},
+-		buildSlot:    make(chan struct{}, 1),
+-		buildCancels: map[string]context.CancelFunc{},
+-		evalWorkers:  *evalWorkers,
++		sem:            make(chan struct{}, *maxConcurrent),
++		token:          token,
++		cacheToken:     os.Getenv("CACHE_TOKEN"),
++		consoleURL:     strings.TrimRight(os.Getenv("SEXTANT_CONSOLE_URL"), "/"),
++		verified:       map[string]time.Time{},
++		builds:         map[string]*buildResponse{},
++		systems:        map[string]map[string]string{},
++		buildSlot:      make(chan struct{}, 1),
++		buildCancels:   map[string]context.CancelFunc{},
++		evalWorkers:    *evalWorkers,
++		publishCommand: *publishCommand,
+ 	}
+ 	// Both or neither: a cache without a signing key must not publish unsigned paths.
+ 	if *cacheDir != "" && *cacheKey != "" {
+@@ -162,6 +192,15 @@ func main() {
+ 	mux.Handle("GET /healthz", checks.Liveness())
+ 	mux.Handle("GET /readyz", checks.Readiness())
+
++	if *pullURL != "" {
++		log.Info("outbound pull worker starting (no listener)", "broker", *pullURL)
++		if err := pullgate.RunWorker(ctx, strings.TrimRight(*pullURL, "/"), os.Getenv("GATE_WORKER_TOKEN"), token, mux); err != nil && ctx.Err() == nil {
++			log.Error("pull worker failed", "err", err)
++			os.Exit(1)
++		}
++		return
++	}
++
+ 	httpSrv := &http.Server{
+ 		Addr:              *addr,
+ 		Handler:           mux,
+@@ -222,6 +261,7 @@ type server struct {
+
+ 	gitRun         func(ctx context.Context, dir string, args ...string) error
+ 	gitOutRun      func(ctx context.Context, dir string, args ...string) ([]byte, error)
++	publishCommand string
+ 	publishFn      func(ctx context.Context, repoDir string, hosts []string) error
+ 	artifactFn     func(ctx context.Context, repoDir, attr, link string) error
+ 	artifactExprFn func(ctx context.Context, repoDir, expr, link string) error
+diff --git a/internal/platform/pullgate/pull.go b/internal/platform/pullgate/pull.go
+new file mode 100644
+index 0000000..94cd942
+--- /dev/null
++++ b/internal/platform/pullgate/pull.go
+@@ -0,0 +1,252 @@
++// Package pullgate transports gate requests over outbound polling, without a worker listener.
++package pullgate
++
++import (
++	"bytes"
++	"context"
++	"crypto/rand"
++	"crypto/subtle"
++	"encoding/hex"
++	"encoding/json"
++	"fmt"
++	"io"
++	"net/http"
++	"net/http/httptest"
++	"net/url"
++	"sync"
++	"time"
++)
++
++const limit = 8 << 20
++const maxPending = 16
++
++type Job struct {
++	ID       string    `json:"id"`
++	Method   string    `json:"method"`
++	Path     string    `json:"path"`
++	Body     []byte    `json:"body"`
++	Deadline time.Time `json:"deadline"`
++}
++type Result struct {
++	ID          string `json:"id"`
++	Status      int    `json:"status"`
++	ContentType string `json:"contentType"`
++	Body        []byte `json:"body"`
++}
++type pending struct {
++	job       Job
++	claimed   bool
++	completed bool
++	done      chan Result
++}
++type Broker struct {
++	mu                        sync.Mutex
++	pending                   map[string]*pending
++	consoleToken, workerToken string
++}
++
++func NewBroker(consoleToken, workerToken string) (*Broker, error) {
++	if len(consoleToken) < 32 || len(workerToken) < 32 || consoleToken == workerToken {
++		return nil, fmt.Errorf("distinct console and worker tokens of at least 32 characters required")
++	}
++	return &Broker{pending: make(map[string]*pending), consoleToken: consoleToken, workerToken: workerToken}, nil
++}
++func allowed(method, path string) bool {
++	switch path {
++	case "/validate", "/build", "/build/cancel", "/parse", "/bump":
++		return method == http.MethodPost
++	case "/healthz", "/readyz":
++		return method == http.MethodGet
++	}
++	return false
++}
++func auth(r *http.Request, token string) bool {
++	return subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+token)) == 1
++}
++func readLimited(r io.Reader, n int64) ([]byte, error) {
++	b, e := io.ReadAll(io.LimitReader(r, n+1))
++	if e == nil && int64(len(b)) > n {
++		e = fmt.Errorf("message too large")
++	}
++	return b, e
++}
++func writeJSON(w http.ResponseWriter, v any) {
++	w.Header().Set("Content-Type", "application/json")
++	_ = json.NewEncoder(w).Encode(v)
++}
++func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
++	if r.URL.Path == "/pull/next" || r.URL.Path == "/pull/result" {
++		if !auth(r, b.workerToken) {
++			http.Error(w, "unauthorized", 401)
++			return
++		}
++		if r.Method != http.MethodPost {
++			http.Error(w, "method not allowed", 405)
++			return
++		}
++		if r.URL.Path == "/pull/next" {
++			b.next(w)
++			return
++		}
++		b.result(w, r)
++		return
++	}
++	if !auth(r, b.consoleToken) {
++		http.Error(w, "unauthorized", 401)
++		return
++	}
++	if !allowed(r.Method, r.URL.Path) || r.URL.RawQuery != "" {
++		http.NotFound(w, r)
++		return
++	}
++	body, err := readLimited(r.Body, limit)
++	if err != nil {
++		http.Error(w, "request too large", 413)
++		return
++	}
++	var id [16]byte
++	if _, err = rand.Read(id[:]); err != nil {
++		http.Error(w, "entropy unavailable", 503)
++		return
++	}
++	duration := 120 * time.Second
++	switch r.URL.Path {
++	case "/build", "/build/cancel":
++		duration = 25 * time.Second
++	case "/parse":
++		duration = 12 * time.Second
++	case "/bump":
++		duration = 290 * time.Second
++	}
++	ctx, cancel := context.WithTimeout(r.Context(), duration)
++	defer cancel()
++	deadline, _ := ctx.Deadline()
++	p := &pending{job: Job{ID: hex.EncodeToString(id[:]), Method: r.Method, Path: r.URL.Path, Body: body, Deadline: deadline}, done: make(chan Result, 1)}
++	b.mu.Lock()
++	if len(b.pending) >= maxPending {
++		b.mu.Unlock()
++		http.Error(w, "queue full", 503)
++		return
++	}
++	b.pending[p.job.ID] = p
++	b.mu.Unlock()
++	defer func() { b.mu.Lock(); delete(b.pending, p.job.ID); b.mu.Unlock() }()
++	select {
++	case res := <-p.done:
++		if res.ContentType != "" {
++			w.Header().Set("Content-Type", res.ContentType)
++		}
++		w.WriteHeader(res.Status)
++		_, _ = w.Write(res.Body)
++	case <-ctx.Done():
++		http.Error(w, "worker unavailable or request expired", 503)
++	}
++}
++func (b *Broker) next(w http.ResponseWriter) {
++	b.mu.Lock()
++	defer b.mu.Unlock()
++	// Oldest deadline first. Jobs are not redelivered on ambiguous failure.
++	var selected *pending
++	for _, p := range b.pending {
++		if !p.claimed && time.Now().Before(p.job.Deadline) && (selected == nil || p.job.Deadline.Before(selected.job.Deadline)) {
++			selected = p
++		}
++	}
++	if selected == nil {
++		w.WriteHeader(204)
++		return
++	}
++	selected.claimed = true
++	writeJSON(w, selected.job)
++}
++func (b *Broker) result(w http.ResponseWriter, r *http.Request) {
++	raw, err := readLimited(r.Body, 2*limit)
++	var res Result
++	if err != nil || json.Unmarshal(raw, &res) != nil || res.Status < 200 || res.Status > 599 || len(res.Body) > limit {
++		http.Error(w, "invalid result", 400)
++		return
++	}
++	b.mu.Lock()
++	defer b.mu.Unlock()
++	p := b.pending[res.ID]
++	if p == nil || !p.claimed || !time.Now().Before(p.job.Deadline) {
++		http.Error(w, "expired job", 410)
++		return
++	}
++	if p.completed {
++		http.Error(w, "duplicate result", 409)
++		return
++	}
++	select {
++	case p.done <- res:
++		p.completed = true
++		w.WriteHeader(204)
++	default:
++		http.Error(w, "duplicate result", 409)
++	}
++}
++
++// RunWorker invokes the original gate handlers in process; it never binds a socket.
++func RunWorker(ctx context.Context, base, workerToken, gateToken string, handler http.Handler) error {
++	u, err := url.Parse(base)
++	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Path != "" && u.Path != "/") {
++		return fmt.Errorf("pull URL must be an HTTPS origin")
++	}
++	if len(workerToken) < 32 || len(gateToken) < 32 || workerToken == gateToken {
++		return fmt.Errorf("distinct worker and gate tokens required")
++	}
++	return runWorker(ctx, base, workerToken, gateToken, handler, &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }})
++}
++func runWorker(ctx context.Context, base, workerToken, gateToken string, handler http.Handler, c *http.Client) error {
++	for ctx.Err() == nil {
++		raw, status, err := call(ctx, c, base+"/pull/next", workerToken, nil)
++		if err == nil && status == 200 {
++			var job Job
++			if json.Unmarshal(raw, &job) == nil && allowed(job.Method, job.Path) && len(job.Body) <= limit && time.Now().Before(job.Deadline) {
++				res := execute(ctx, job, gateToken, handler)
++				body, _ := json.Marshal(res)
++				// Never re-run a command just because delivery of its result failed.
++				_, _, _ = call(ctx, c, base+"/pull/result", workerToken, body)
++			}
++		}
++		select {
++		case <-ctx.Done():
++			return ctx.Err()
++		case <-time.After(500 * time.Millisecond):
++		}
++	}
++	return ctx.Err()
++}
++func call(ctx context.Context, c *http.Client, url, token string, body []byte) ([]byte, int, error) {
++	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
++	if err != nil {
++		return nil, 0, err
++	}
++	req.Header.Set("Authorization", "Bearer "+token)
++	req.Header.Set("Content-Type", "application/json")
++	resp, err := c.Do(req)
++	if err != nil {
++		return nil, 0, err
++	}
++	defer resp.Body.Close()
++	raw, err := readLimited(resp.Body, 2*limit)
++	return raw, resp.StatusCode, err
++}
++func execute(ctx context.Context, job Job, gateToken string, handler http.Handler) (res Result) {
++	res = Result{ID: job.ID, Status: 500, ContentType: "text/plain", Body: []byte("worker handler failed")}
++	defer func() {
++		if recover() != nil { /* retain failure response */
++		}
++	}()
++	ctx, cancel := context.WithDeadline(ctx, job.Deadline)
++	defer cancel()
++	req := httptest.NewRequest(job.Method, job.Path, bytes.NewReader(job.Body)).WithContext(ctx)
++	req.Header.Set("Authorization", "Bearer "+gateToken)
++	req.Header.Set("Content-Type", "application/json")
++	rec := httptest.NewRecorder()
++	handler.ServeHTTP(rec, req)
++	if rec.Body.Len() > limit {
++		return res
++	}
++	return Result{ID: job.ID, Status: rec.Code, ContentType: rec.Header().Get("Content-Type"), Body: rec.Body.Bytes()}
++}
+diff --git a/internal/platform/pullgate/pull_test.go b/internal/platform/pullgate/pull_test.go
+new file mode 100644
+index 0000000..469f5a9
+--- /dev/null
++++ b/internal/platform/pullgate/pull_test.go
+@@ -0,0 +1,103 @@
++package pullgate
++
++import (
++	"context"
++	"io"
++	"net/http"
++	"net/http/httptest"
++	"strings"
++	"sync/atomic"
++	"testing"
++	"time"
++)
++
++const ct = "console-token-01234567890123456789012345"
++const wt = "worker-token-012345678901234567890123456"
++
++func req(t *testing.T, c *http.Client, base, path, token string) (int, string) {
++	t.Helper()
++	r, _ := http.NewRequest("POST", base+path, strings.NewReader("hello"))
++	r.Header.Set("Authorization", "Bearer "+token)
++	v, e := c.Do(r)
++	if e != nil {
++		t.Fatal(e)
++	}
++	defer v.Body.Close()
++	body, _ := io.ReadAll(v.Body)
++	return v.StatusCode, string(body)
++}
++func TestPull(t *testing.T) {
++	b, e := NewBroker(ct, wt)
++	if e != nil {
++		t.Fatal(e)
++	}
++	s := httptest.NewTLSServer(b)
++	defer s.Close()
++	ctx, cancel := context.WithCancel(context.Background())
++	defer cancel()
++	var n atomic.Int32
++	go runWorker(ctx, s.URL, wt, ct, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		n.Add(1)
++		if !auth(r, ct) {
++			t.Error("missing gate auth")
++		}
++		v, _ := io.ReadAll(r.Body)
++		w.WriteHeader(422)
++		_, _ = w.Write(v)
++	}), s.Client())
++	if code, body := req(t, s.Client(), s.URL, "/validate", ct); code != 422 || body != "hello" {
++		t.Fatalf("%d %s", code, body)
++	}
++	if n.Load() != 1 {
++		t.Fatal("wrong count")
++	}
++	if code, _ := req(t, s.Client(), s.URL, "/validate", wt); code != 401 {
++		t.Fatal(code)
++	}
++	if code, _ := req(t, s.Client(), s.URL, "/pull/next", ct); code != 401 {
++		t.Fatal(code)
++	}
++	if code, _ := req(t, s.Client(), s.URL, "/artifact", ct); code != 404 {
++		t.Fatal(code)
++	}
++}
++func TestOfflineFailsClosed(t *testing.T) {
++	b, _ := NewBroker(ct, wt)
++	r := httptest.NewRequest("POST", "/build", strings.NewReader("{}"))
++	r.Header.Set("Authorization", "Bearer "+ct)
++	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Millisecond)
++	defer cancel()
++	w := httptest.NewRecorder()
++	b.ServeHTTP(w, r.WithContext(ctx))
++	if w.Code != 503 || len(b.pending) != 0 {
++		t.Fatal(w.Code)
++	}
++}
++func TestNoPlainHTTP(t *testing.T) {
++	if RunWorker(context.Background(), "http://127.0.0.1:1234", wt, ct, nil) == nil {
++		t.Fatal("accepted insecure URL")
++	}
++}
++
++func TestBuildPollingPreservesResult(t *testing.T) {
++	b, _ := NewBroker(ct, wt)
++	srv := httptest.NewTLSServer(b)
++	defer srv.Close()
++	ctx, cancel := context.WithCancel(context.Background())
++	defer cancel()
++	var calls atomic.Int32
++	go runWorker(ctx, srv.URL, wt, ct, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		w.Header().Set("Content-Type", "application/json")
++		if calls.Add(1) == 1 {
++			_, _ = w.Write([]byte(`{"phase":"building"}`))
++			return
++		}
++		_, _ = w.Write([]byte(`{"phase":"done","systems":{"mimir":"/nix/store/example"}}`))
++	}), srv.Client())
++	if code, body := req(t, srv.Client(), srv.URL, "/build", ct); code != 200 || body != `{"phase":"building"}` {
++		t.Fatalf("%d %s", code, body)
++	}
++	if code, body := req(t, srv.Client(), srv.URL, "/build", ct); code != 200 || !strings.Contains(body, `"phase":"done"`) {
++		t.Fatalf("%d %s", code, body)
++	}
++}
