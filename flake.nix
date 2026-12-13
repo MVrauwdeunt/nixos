@@ -177,6 +177,11 @@
                 (./hosts + "/${name}/default.nix")
               ]
 
+              ++ lib.optionals (builtins.hasAttr name deploy.nodes) [
+                ./modules/services/comin.nix
+                { my.cd.comin.enable = true; }
+              ]
+
               # Shared infrastructure services.
               # Excluded from isolated hosts.
               ++ lib.optionals (!isolated) [

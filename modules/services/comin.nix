@@ -22,7 +22,7 @@ in
         "manual"
         "without"
       ];
-      default = "manual";
+      default = "without";
       description = "Deployment confirmation mode.";
     };
   };
