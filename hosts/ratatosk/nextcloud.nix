@@ -10,7 +10,7 @@ in
 
     # Expliciet pinnen is aanbevolen door NixOS.
     # Voor een nieuwe installatie kunnen we direct op de actuele major starten.
-    package = pkgs.nextcloud34;
+    package = pkgs.nextcloud35;
 
     https = true;
     nginx.hstsMaxAge = 31536000;
