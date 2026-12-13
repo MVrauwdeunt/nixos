@@ -1,0 +1,46 @@
+{
+  "version": 4,
+  "console": {
+    "url": "https://sextant.fiordland-gar.ts.net",
+    "branch": "main"
+  },
+  "assurance": {
+    "manualRolloutOnly": true
+  },
+  "groups": {
+    "pilot": {},
+    "servers": {}
+  },
+  "devices": {
+    "bifrost": {
+      "class": "server",
+      "hardware": "existing",
+      "group": "servers"
+    },
+    "mimir": {
+      "class": "server",
+      "hardware": "existing",
+      "group": "pilot"
+    },
+    "ratatosk": {
+      "class": "server",
+      "hardware": "existing",
+      "group": "servers"
+    },
+    "saga": {
+      "class": "server",
+      "hardware": "existing",
+      "group": "servers"
+    },
+    "sif": {
+      "class": "server",
+      "hardware": "existing",
+      "group": "servers"
+    },
+    "vili": {
+      "class": "server",
+      "hardware": "existing",
+      "group": "servers"
+    }
+  }
+}

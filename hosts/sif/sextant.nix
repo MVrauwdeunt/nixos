@@ -24,8 +24,10 @@
   };
 
   services.sextant = {
+    repo = "/var/lib/sextant/asgard";
+
     gitRemote = {
-      url = "https://forgejo.fiordland-gar.ts.net/zanbee/asgard-fleet.git";
+      url = "https://forgejo.fiordland-gar.ts.net/zanbee/nixos.git";
       branch = "main";
       netrcFile = config.sops.secrets."sextant/netrc".path;
     };
@@ -35,7 +37,7 @@
     publicUrl = "https://sextant.fiordland-gar.ts.net";
 
     # Keep fleet mutations disabled until the gate is ready.
-    write = true;
+    write = false;
     gate = "remote";
     gateUrl = "http://127.0.0.1:8093";
     extraArgs = [ "--release-cache" ];

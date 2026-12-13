@@ -92,9 +92,9 @@ in
 
       exec ${gate}/bin/gate-runner \
         --pull-url https://sextant-gate.fiordland-gar.ts.net \
-        --remote https://forgejo.fiordland-gar.ts.net/zanbee/asgard-fleet.git \
+        --remote https://forgejo.fiordland-gar.ts.net/zanbee/nixos.git \
         --branch main \
-        --workdir ${state}/overlay \
+        --workdir ${state}/asgard/overlay \
         --eval-timeout 105 \
         --eval-workers 1 \
         --chunk-size 5 \
