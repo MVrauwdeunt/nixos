@@ -78,6 +78,28 @@
         "type": "github"
       }
     },
+    "disko_2": {
+      "inputs": {
+        "nixpkgs": [
+          "sextant",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1768920986,
+        "narHash": "sha256-CNzzBsRhq7gg4BMBuTDObiWDH/rFYHEuDRVOwCcwXw4=",
+        "owner": "nix-community",
+        "repo": "disko",
+        "rev": "de5708739256238fb912c62f03988815db89ec9a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "ref": "latest",
+        "repo": "disko",
+        "type": "github"
+      }
+    },
     "flake-compat": {
       "flake": false,
       "locked": {
@@ -375,6 +397,22 @@
     },
     "nixpkgs_5": {
       "locked": {
+        "lastModified": 1794042290,
+        "narHash": "sha256-ziZn2PvCJE5JEEpqTdxXwJpPB+L3YqoCpTAMCzyaP3U=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "f4a03c008967841f2a0b3cb7c436fc6fc31671f6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_6": {
+      "locked": {
         "lastModified": 1792116957,
         "narHash": "sha256-EjZqHKObBfIOeHZnMRVV87HB3pPq/WBkmRJWyFxmZu8=",
         "owner": "NixOS",
@@ -451,12 +489,33 @@
         "nixos-mailserver": "nixos-mailserver",
         "nixpkgs": "nixpkgs_4",
         "nixpkgs-unstable": "nixpkgs-unstable",
+        "sextant": "sextant",
         "sops-nix": "sops-nix"
+      }
+    },
+    "sextant": {
+      "inputs": {
+        "disko": "disko_2",
+        "nixpkgs": "nixpkgs_5"
+      },
+      "locked": {
+        "lastModified": 1796997675,
+        "narHash": "sha256-pZBOTM9iey9B1/KijQAdy4pP5E2w8ObFynqOKLOFf4s=",
+        "ref": "HEAD",
+        "rev": "da6d873825c8bbf0e93aba25a39403fa31ee765c",
+        "revCount": 1285,
+        "type": "git",
+        "url": "https://code.overheid.nl/DAWO/mirror-DAWO-Sextant.git"
+      },
+      "original": {
+        "rev": "da6d873825c8bbf0e93aba25a39403fa31ee765c",
+        "type": "git",
+        "url": "https://code.overheid.nl/DAWO/mirror-DAWO-Sextant.git"
       }
     },
     "sops-nix": {
       "inputs": {
-        "nixpkgs": "nixpkgs_5"
+        "nixpkgs": "nixpkgs_6"
       },
       "locked": {
         "lastModified": 1794866654,

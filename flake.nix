@@ -3,6 +3,8 @@
   description = "Declarative NixOS configuration managed via flakes";
 
   inputs = {
+    sextant.url = "git+https://code.overheid.nl/DAWO/mirror-DAWO-Sextant.git?rev=da6d873825c8bbf0e93aba25a39403fa31ee765c";
+
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     disko.url = "github:nix-community/disko";
