@@ -53,9 +53,21 @@ valid_revision "$revision" && [[ "$ref" == refs/heads/main ]] || {
   exit 1
 }
 
-# Skip revisions that have already been published.
-if is_published "$revision"; then
-  echo "SKIP: $revision already published"
+# Skip the currently deployed release.
+production=$(as_user cd-builder env \
+  HOME="$builder_state" \
+  GIT_TERMINAL_PROMPT=0 \
+  timeout 30s git ls-remote --exit-code \
+    "$repository" refs/heads/production)
+
+read -r production_revision production_ref <<< "$production"
+
+valid_revision "$production_revision"
+[[ "$production_ref" == refs/heads/production ]]
+
+if [[ "$revision" == "$production_revision" ]] &&
+   is_published "$revision"; then
+  echo "SKIP: $revision already in production"
   rm -f "$failure"
   exit 0
 fi
@@ -108,6 +120,13 @@ record_failure() {
 
 trap record_failure EXIT
 
+# Resume promotion without rebuilding an already published release.
+if is_published "$revision"; then
+  systemctl start "brokkr-cd-promote@$revision.service"
+  rm -f "$failure"
+  exit 0
+fi
+
 # Start the existing incremental builder.
 echo "BUILD: Requested revision $revision"
 
@@ -145,6 +164,8 @@ if ! is_published "$actual"; then
   exit 1
 fi
 
+systemctl start "brokkr-cd-promote@$actual.service"
+
 rm -f "$failure"
 
-echo "PASS: Release $actual ready for manual promotion"
+echo "PASS: Release $actual promoted automatically"
