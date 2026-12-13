@@ -7,6 +7,7 @@
     ../../modules/users/zanbee
 
     ./system.nix
+    ./sextant.nix
     ./networking.nix
     ./sops.nix
     ../../modules/tailscale-services.nix
