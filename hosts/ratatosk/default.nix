@@ -21,6 +21,5 @@
 
   nix.settings.trusted-users = [
     "root"
-    "zanbee"
   ];
 }

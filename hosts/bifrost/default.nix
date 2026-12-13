@@ -38,7 +38,6 @@ in
 
   nix.settings.trusted-users = [
     "root"
-    "zanbee"
   ];
 
   apps.beszel-agent.enable = true;
