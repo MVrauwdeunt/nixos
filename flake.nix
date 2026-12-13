@@ -151,7 +151,6 @@
                 ./modules/base.nix
                 ./modules/packages.nix
                 ./modules/ssh-hardened.nix
-                #./modules/users/deploy
                 ./modules/just
 
                 (
@@ -177,6 +176,15 @@
                 ./modules/sops.nix
                 ./modules/tailscale.nix
                 ./modules/services/beszel-agent.nix
+              ]
+
+              ++ lib.optionals (builtins.elem name [ "ratatosk" "bifrost" "sif" "mimir" "saga" "vili" ]) [
+                ./modules/users/deploy
+                {
+                  my.users.deploy.authorizedKeys = [
+                    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEtL4ZVC5joNeUe4VRty/d+Q/VToWz4cb/D/Dr1i2UwO asgard-deploy"
+                  ];
+                }
               ]
 
               ++ lib.optionals useDisko [
