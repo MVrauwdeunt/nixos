@@ -8,6 +8,7 @@
 
     ./system.nix
     ./sextant.nix
+    ./sextant-gate-broker.nix
     ./networking.nix
     ./sops.nix
     ../../modules/tailscale-services.nix

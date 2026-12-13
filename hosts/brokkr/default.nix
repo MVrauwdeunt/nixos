@@ -10,6 +10,7 @@
     ./nix-ci-cache.nix
     ./cd-builder.nix
     ./cd-controller.nix
+    ./sextant-gate-worker.nix
     ./cd-publisher.nix
     ./renovate.nix
     ./maintenance.nix
