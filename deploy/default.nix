@@ -5,7 +5,7 @@
   nodes = {
     sif = {
       hostname = "192.168.100.150";
-      sshUser = "zanbee";
+      sshUser = "deploy";
       profiles.system = {
         user = "root";
         path = deploy-rs.lib.${system}.activate.nixos self.nixosConfigurations.sif;
@@ -15,7 +15,7 @@
 
     bifrost = {
       hostname = "bifrost.fiordland-gar.ts.net";
-      sshUser = "zanbee";
+      sshUser = "deploy";
       profiles.system = {
         user = "root";
         path = deploy-rs.lib.${system}.activate.nixos self.nixosConfigurations.bifrost;
@@ -25,7 +25,7 @@
 
     ratatosk = {
       hostname = "ratatosk.fiordland-gar.ts.net";
-      sshUser = "zanbee";
+      sshUser = "deploy";
       profiles.system = {
         user = "root";
         path = deploy-rs.lib.${system}.activate.nixos self.nixosConfigurations.ratatosk;
@@ -35,7 +35,7 @@
 
     mimir = {
       hostname = "192.168.178.240";
-      sshUser = "zanbee";
+      sshUser = "deploy";
       profiles.system = {
         user = "root";
         path = deploy-rs.lib.${system}.activate.nixos self.nixosConfigurations.mimir;
@@ -45,7 +45,7 @@
 
     saga = {
       hostname = "192.168.178.250";
-      sshUser = "zanbee";
+      sshUser = "deploy";
       profiles.system = {
         user = "root";
         path = deploy-rs.lib.${system}.activate.nixos self.nixosConfigurations.saga;
@@ -55,7 +55,7 @@
 
     vili = {
       hostname = "100.78.198.109";
-      sshUser = "zanbee";
+      sshUser = "deploy";
       profiles.system = {
         user = "root";
         path = deploy-rs.lib.${system}.activate.nixos self.nixosConfigurations.vili;
