@@ -12,13 +12,6 @@ keys:
   - &brokkr age1waukk53ljfrvwk0venyr9w5qf5yfta8qhh074flla793xrll9ysq90qwmv
 
 creation_rules:
-  # Sextant control-plane secrets
-  - path_regex: ^hosts/sif/sextant-secrets\.yaml$
-    key_groups:
-      - age:
-          - *zanbee
-          - *sif
-
   # Isolated CI runner secrets
   - path_regex: ^hosts/brokkr/secrets\.yaml$
     key_groups:

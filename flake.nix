@@ -3,17 +3,10 @@
   description = "Declarative NixOS configuration managed via flakes";
 
   inputs = {
-    sextant.url = "git+https://code.overheid.nl/DAWO/mirror-DAWO-Sextant.git?rev=da6d873825c8bbf0e93aba25a39403fa31ee765c";
-
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     disko.url = "github:nix-community/disko";
     sops-nix.url = "github:Mic92/sops-nix";
-
-    comin = {
-      url = "github:nlewo/comin";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
 
     deploy-rs = {
       url = "github:serokell/deploy-rs";
@@ -175,11 +168,6 @@
                 }
 
                 (./hosts + "/${name}/default.nix")
-              ]
-
-              ++ lib.optionals (builtins.hasAttr name deploy.nodes) [
-                ./modules/services/comin.nix
-                { my.cd.comin.enable = true; }
               ]
 
               # Shared infrastructure services.

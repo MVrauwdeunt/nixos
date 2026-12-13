@@ -81,7 +81,6 @@ jobs:
           python3 -B ci/test-compare-audits.py
           python3 -B ci/test-fetch-previous-audit.py
           python3 -B cd/test-plan-builds.py
-          python3 -B cd/test-validate-release.py
 
       - name: Validate SOPS encryption and recipients
         shell: bash
