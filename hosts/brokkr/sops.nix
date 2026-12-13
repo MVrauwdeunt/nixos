@@ -18,18 +18,6 @@
     gnupg.sshKeyPaths = [];
 
     secrets = {
-      "cd-cache-upload-key" = {
-        owner = "root";
-        group = "root";
-        mode = "0400";
-      };
-
-      "cd-cache-signing-key" = {
-        owner = "root";
-        group = "root";
-        mode = "0400";
-      };
-
       tailscaleAuthKey = {
         owner = "root";
         group = "root";

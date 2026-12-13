@@ -22,9 +22,6 @@ let
     ]
     ++ lib.optionals cfg.oidc.forgejo.enable [
       ./authelia-clients/forgejo.nix
-    ]
-    ++ lib.optionals cfg.oidc.sextant.enable [
-      ./authelia-clients/sextant.nix
     ];
 
   oidcClients =
@@ -106,9 +103,6 @@ in
 
       forgejo.enable =
         lib.mkEnableOption "Forgejo OIDC client";
-
-      sextant.enable =
-        lib.mkEnableOption "Sextant OIDC client";
     };
 
     users = lib.mkOption {
@@ -296,13 +290,6 @@ in
                 algorithm: RS256
                 use: sig
                 key: {{ secret "/config/oidc-private-key.pem" | mindent 10 "|" | msquote }}
-            claims_policies:
-              sextant:
-                id_token:
-                  - groups
-                  - preferred_username
-                  - name
-                  - email
             clients:
       '' + clientYaml + "\n");
     };
