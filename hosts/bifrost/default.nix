@@ -69,6 +69,7 @@ in
       actualBudget.enable = true;
       wallos.enable = true;
       forgejo.enable = true;
+      sextant.enable = true;
     };
 
     # SOPS secrets
