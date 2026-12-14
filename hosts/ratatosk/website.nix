@@ -10,6 +10,7 @@ let
     cp ${./website/nixos.svg} "$out/nixos.svg"
     cp ${./website/internetnl-website.svg} "$out/internetnl-website.svg"
     cp ${./website/internetnl-email.svg} "$out/internetnl-email.svg"
+    cp ${./website/bimi.svg} "$out/bimi.svg"
 
     cat > "$out/.well-known/security.txt" <<'SECURITY'
 Contact: mailto:postmaster@openmailbox.nl
