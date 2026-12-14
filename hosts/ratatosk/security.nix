@@ -79,6 +79,48 @@ in
     SystemCallArchitectures = "native";
   };
 
+  # Linux kernel security auditing
+  security.audit = {
+    enable = true;
+    backlogLimit = 8192;
+    failureMode = "printk";
+
+    rules = [
+      # Privileged program execution
+      "-a always,exit -F arch=b64 -S execve,execveat -F euid=0 -F uid!=0 -k privilege_escalation"
+
+      # Account and privilege modifications
+      "-a always,exit -F arch=b64 -F path=/etc/passwd -F perm=wa -k identity_changes"
+      "-a always,exit -F arch=b64 -F path=/etc/shadow -F perm=wa -k identity_changes"
+      "-a always,exit -F arch=b64 -F path=/etc/group -F perm=wa -k identity_changes"
+      "-a always,exit -F arch=b64 -F path=/etc/sudoers -F perm=wa -k identity_changes"
+
+      # Kernel module modifications
+      "-a always,exit -F arch=b64 -S init_module,finit_module,delete_module -k kernel_modules"
+    ];
+  };
+
+  # Persistent security audit logging
+  security.auditd = {
+    enable = true;
+
+    settings = {
+      log_file = "/var/log/audit/audit.log";
+      max_log_file = 50;
+      num_logs = 5;
+      max_log_file_action = "rotate";
+
+      space_left = 1024;
+      space_left_action = "syslog";
+
+      admin_space_left = 512;
+      admin_space_left_action = "suspend";
+
+      disk_full_action = "suspend";
+      disk_error_action = "syslog";
+    };
+  };
+
   # CrowdSec intrusion detection and firewall remediation
   asgard.security.crowdsec = {
     enable = true;
