@@ -42,5 +42,6 @@ in
     ];
 
     nix.settings.trusted-users = [ "deploy" ];
+    security.sudo.wheelNeedsPassword = lib.mkForce true;
   };
 }

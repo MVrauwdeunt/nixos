@@ -2,7 +2,7 @@
 { lib, ... }:
 {
   nix.settings.sandbox = false;
-  nix.settings.trusted-users = [ "root" "zanbee" ];
+  nix.settings.trusted-users = [ "root" ];
 
   proxmoxLXC = {
     manageNetwork = false;
