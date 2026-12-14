@@ -1,5 +1,28 @@
 { ... }:
 
+let
+  # Shared Nextcloud background service hardening
+  nextcloudHardening = {
+    NoNewPrivileges = true;
+    CapabilityBoundingSet = "";
+    ProtectSystem = "strict";
+    ReadWritePaths = [
+      "/var/lib/nextcloud"
+      "/tmp"
+      "/var/tmp"
+    ];
+    ProtectHome = true;
+    PrivateDevices = true;
+    ProtectKernelTunables = true;
+    ProtectKernelModules = true;
+    ProtectKernelLogs = true;
+    ProtectControlGroups = true;
+    RestrictNamespaces = true;
+    RestrictSUIDSGID = true;
+    ProtectClock = true;
+    LockPersonality = true;
+  };
+in
 {
   imports = [
     ../../modules/security/crowdsec.nix
@@ -37,6 +60,15 @@
     RestrictSUIDSGID = true;
     ProtectClock = true;
     LockPersonality = true;
+  };
+
+  # Nextcloud background service isolation
+  systemd.services.nextcloud-cron.serviceConfig = nextcloudHardening;
+
+  systemd.services.nextcloud-update-db = {
+    # Ensure ExecCondition uses the correct configuration directory
+    environment.NEXTCLOUD_CONFIG_DIR = "/var/lib/nextcloud/config";
+    serviceConfig = nextcloudHardening;
   };
 
   # CrowdSec intrusion detection and firewall remediation
