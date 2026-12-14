@@ -28,6 +28,7 @@ in
     ./automx2-apparmor.nix
     ./nginx-apparmor.nix
     ./rspamd-apparmor.nix
+    ./nextcloud-apparmor.nix
     ../../modules/security/crowdsec.nix
     ../../modules/security/acme-dane.nix
   ];
