@@ -29,6 +29,7 @@ in
     ./nginx-apparmor.nix
     ./rspamd-apparmor.nix
     ./nextcloud-apparmor.nix
+    ./nextcloud-cron-apparmor.nix
     ../../modules/security/crowdsec.nix
     ../../modules/security/acme-dane.nix
   ];
