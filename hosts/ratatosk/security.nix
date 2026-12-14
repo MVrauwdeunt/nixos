@@ -6,6 +6,7 @@
     ../../modules/security/acme-dane.nix
   ];
 
+  # Kernel hardening
   boot.kernel.sysctl = {
     "kernel.kptr_restrict" = 2;
     "fs.suid_dumpable" = 0;
@@ -14,6 +15,13 @@
     "dev.tty.ldisc_autoload" = 0;
   };
 
+  # Prevent sensitive process memory from being stored after crashes
+  systemd.coredump.settings.Coredump = {
+    Storage = "none";
+    ProcessSizeMax = 0;
+  };
+
+  # CrowdSec intrusion detection and firewall remediation
   asgard.security.crowdsec = {
     enable = true;
     firewallBouncer = true;
@@ -54,6 +62,8 @@
       }
     ];
   };
+
+  # ACME and DANE certificate management
   asgard.security.acmeDane = {
     enable = true;
     domain = "ratatosk.openmailbox.nl";
