@@ -32,6 +32,7 @@ in
     ./nextcloud-cron-apparmor.nix
     ./nextcloud-update-db-apparmor.nix
     ./dovecot-apparmor.nix
+    ./postfix-apparmor.nix
     ../../modules/security/crowdsec.nix
     ../../modules/security/acme-dane.nix
   ];
