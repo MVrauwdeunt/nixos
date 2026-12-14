@@ -12,6 +12,7 @@
     ./dns.nix
     ./nginx.nix
     ./website.nix
+    ./mta-sts.nix
     ./sops.nix
     ./services.nix
     ./nextcloud.nix
