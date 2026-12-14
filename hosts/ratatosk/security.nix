@@ -6,6 +6,14 @@
     ../../modules/security/acme-dane.nix
   ];
 
+  boot.kernel.sysctl = {
+    "kernel.kptr_restrict" = 2;
+    "fs.suid_dumpable" = 0;
+    "fs.protected_fifos" = 2;
+    "fs.protected_regular" = 2;
+    "dev.tty.ldisc_autoload" = 0;
+  };
+
   asgard.security.crowdsec = {
     enable = true;
     firewallBouncer = true;
