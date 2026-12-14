@@ -25,6 +25,7 @@ let
 in
 {
   imports = [
+    ./automx2-apparmor.nix
     ../../modules/security/crowdsec.nix
     ../../modules/security/acme-dane.nix
   ];
