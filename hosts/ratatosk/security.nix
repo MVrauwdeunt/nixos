@@ -21,6 +21,24 @@
     ProcessSizeMax = 0;
   };
 
+  # Automx2 service isolation
+  systemd.services.automx2.serviceConfig = {
+    NoNewPrivileges = true;
+    CapabilityBoundingSet = "";
+    ProtectSystem = "strict";
+    ProtectHome = true;
+    PrivateTmp = true;
+    PrivateDevices = true;
+    ProtectKernelTunables = true;
+    ProtectKernelModules = true;
+    ProtectKernelLogs = true;
+    ProtectControlGroups = true;
+    RestrictNamespaces = true;
+    RestrictSUIDSGID = true;
+    ProtectClock = true;
+    LockPersonality = true;
+  };
+
   # CrowdSec intrusion detection and firewall remediation
   asgard.security.crowdsec = {
     enable = true;
