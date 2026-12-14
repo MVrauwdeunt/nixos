@@ -29,6 +29,9 @@ in
     ../../modules/security/acme-dane.nix
   ];
 
+  # Mandatory access control
+  security.apparmor.enable = true;
+
   # Kernel hardening
   boot.kernel.sysctl = {
     "kernel.kptr_restrict" = 2;
