@@ -71,6 +71,14 @@ in
     serviceConfig = nextcloudHardening;
   };
 
+  # Postfix service isolation
+  systemd.services.postfix.serviceConfig = {
+    ProtectClock = true;
+    ProtectKernelLogs = true;
+    LockPersonality = true;
+    SystemCallArchitectures = "native";
+  };
+
   # CrowdSec intrusion detection and firewall remediation
   asgard.security.crowdsec = {
     enable = true;
