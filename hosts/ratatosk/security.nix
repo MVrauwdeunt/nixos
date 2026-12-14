@@ -30,6 +30,7 @@ in
     ./rspamd-apparmor.nix
     ./nextcloud-apparmor.nix
     ./nextcloud-cron-apparmor.nix
+    ./nextcloud-update-db-apparmor.nix
     ../../modules/security/crowdsec.nix
     ../../modules/security/acme-dane.nix
   ];
