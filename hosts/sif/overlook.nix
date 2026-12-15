@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, lib, pkgs, ... }:
 
 {
   apps.overlook.extraSources = {
@@ -46,9 +46,16 @@
     environmentFiles = [
       config.sops.templates."overlook.env".path
     ];
+  };
 
-    volumes = [
-      "${./pve-root-ca.pem}:/etc/overlook/pve-root-ca.pem:ro"
-    ];
+  systemd.services.podman-overlook = {
+    restartTriggers = [ ./pve-root-ca.pem ];
+
+    # Install the CA certificate before starting the container.
+    preStart = lib.mkAfter ''
+      ${pkgs.coreutils}/bin/install -m 0644 \
+        ${./pve-root-ca.pem} \
+        "${config.apps.overlook.dataDir}/pve-root-ca.pem"
+    '';
   };
 }
