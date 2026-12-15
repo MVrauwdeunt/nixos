@@ -22,7 +22,7 @@
         /var/lib/acme/acme-challenge/.well-known/acme-challenge/* r,
 
         # TLS certificates
-        /var/lib/acme/{autoconfig.openmailbox.nl,cloud.openmailbox.nl,openmailbox.nl}/{fullchain,chain,key}.pem r,
+        /var/lib/acme/{autoconfig.openmailbox.nl,cloud.openmailbox.nl,openmailbox.nl,mta-sts.openmailbox.nl}/{fullchain,chain,key}.pem r,
 
         # Nextcloud static application files
         /var/lib/nextcloud/store-apps/** r,

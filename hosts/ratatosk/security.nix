@@ -178,5 +178,6 @@ in
   asgard.security.acmeDane = {
     enable = true;
     domain = "ratatosk.openmailbox.nl";
+    prepareRolloverKey = true;
   };
 }
