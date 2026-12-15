@@ -1,4 +1,4 @@
-{ ... }:
+{ config, ... }:
 
 {
   apps.overlook.extraSources = {
@@ -16,6 +16,39 @@
           RATATOSK = "network";
         };
       }
+    ];
+
+    proxmox = [
+      {
+        name = "Hvergelmir";
+        url = "https://hvergelmir:8006";
+        token = "overlook@pve!overlook";
+        secret = "\${PROXMOX_SECRET}";
+        ca = "/etc/overlook/pve-root-ca.pem";
+      }
+    ];
+  };
+
+  sops.secrets."sif/overlook-proxmox-secret" = {
+    sopsFile = ../../secrets.yaml;
+    restartUnits = [ "podman-overlook.service" ];
+  };
+
+  sops.templates."overlook.env" = {
+    mode = "0400";
+
+    content = ''
+      PROXMOX_SECRET=${config.sops.placeholder."sif/overlook-proxmox-secret"}
+    '';
+  };
+
+  virtualisation.oci-containers.containers.overlook = {
+    environmentFiles = [
+      config.sops.templates."overlook.env".path
+    ];
+
+    volumes = [
+      "${./pve-root-ca.pem}:/etc/overlook/pve-root-ca.pem:ro"
     ];
   };
 }
