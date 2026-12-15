@@ -8,13 +8,13 @@
 # WRAITH, VESPER, LYRA, SYNTH, PULSE
 #
 # MCP assignments:
-# WRAITH -> Homelable
+# WRAITH -> Homelable, pfSense
 # VESPER -> Actual Budget
 # LYRA   -> Home Assistant
 # SYNTH  -> Forgejo (read/write, pull requests)
 # PULSE  -> Allos
 
-{ config, pkgs, ... }:
+{ config, pkgs, lib, inputs, ... }:
 
 let
   profiles = [
@@ -55,6 +55,24 @@ let
     };
   };
 
+  # All known specialist MCPs are disabled unless explicitly assigned.
+  profileMcpServers = enabled:
+    (import ./mcp { inherit lib; }).services.hermes-agent.settings.mcp_servers
+    // enabled;
+
+  agentSoul = name:
+    (builtins.readFile (./agents + "/${name}/SOUL.md")) + ''
+
+      ## Mandatory role boundaries
+
+      Work only within your assigned domain. NYX coordinates and delegates
+      specialist work; do not impersonate a specialist. Specialists return
+      out-of-scope work to NYX. Never read another profile's credentials,
+      invoke its launcher, or bypass MCP restrictions with shell or HTTP.
+      If an assigned tool is unavailable, report it rather than bypassing it.
+      WRAITH may inspect pfSense but never change its configuration.
+    '';
+
   # PULSE - Allos MCP
   allosMcp =
     (import ./mcp/servers/allos.nix { })
@@ -62,7 +80,7 @@ let
 
   pulseConfig = builtins.toJSON (
     agentConfig // {
-      mcp_servers.allos = allosMcp;
+      mcp_servers = profileMcpServers { allos = allosMcp; };
     }
   );
 
@@ -76,7 +94,7 @@ let
 
   lyraConfig = builtins.toJSON (
     agentConfig // {
-      mcp_servers.homeassistant = homeAssistantMcp;
+      mcp_servers = profileMcpServers { homeassistant = homeAssistantMcp; };
     }
   );
 
@@ -84,21 +102,14 @@ let
   # VESPER - Actual Budget MCP
   # ------------------------------------------------------------
 
-  actualBudgetMcp = {
-    enabled = true;
-
-    url = "http://saga.fiordland-gar.ts.net:3101/mcp";
-
-    headers.Authorization =
-      "Bearer \${ACTUAL_MCP_TOKEN}";
-
-    timeout = 120;
-    connect_timeout = 30;
-  };
+  actualBudgetMcp =
+    (import ./mcp/servers/actual-budget.nix { })
+      .services.hermes-agent.mcpServers.actual-budget
+    // { connect_timeout = 30; };
 
   vesperConfig = builtins.toJSON (
     agentConfig // {
-      mcp_servers.actual_budget = actualBudgetMcp;
+      mcp_servers = profileMcpServers { actual_budget = actualBudgetMcp; };
     }
   );
 
@@ -110,9 +121,16 @@ let
     (import ./mcp/servers/homelable.nix { })
       .services.hermes-agent.mcpServers.homelable;
 
+  pfsenseMcp =
+    (import ./mcp/servers/pfsense.nix { inherit pkgs inputs; })
+      .services.hermes-agent.mcpServers.pfsense;
+
   wraithConfig = builtins.toJSON (
     agentConfig // {
-      mcp_servers.homelable = homelableMcp;
+      mcp_servers = profileMcpServers {
+        homelable = homelableMcp;
+        pfsense = pfsenseMcp;
+      };
     }
   );
 
@@ -208,7 +226,7 @@ let
 
   synthConfig = builtins.toJSON (
     agentConfig // {
-      mcp_servers.forgejo = forgejoSynthMcp;
+      mcp_servers = profileMcpServers { forgejo = forgejoSynthMcp; };
     }
   );
 
@@ -230,6 +248,10 @@ in
     sopsFile = ../../secrets.yaml;
   };
 
+  sops.secrets."vili/hermes/PFSENSE_API_KEY" = {
+    sopsFile = ../../secrets.yaml;
+  };
+
   # Dedicated Forgejo token for SYNTH.
   sops.secrets."vili/hermes/forgejo-synth-token" = {
     sopsFile = ../../secrets.yaml;
@@ -242,23 +264,23 @@ in
   services.hermes-agent.hermesHomeFiles = {
 
     # NYX - Central coordinator
-    "SOUL.md" = ./agents/nyx/SOUL.md;
+    "SOUL.md" = agentSoul "nyx";
 
     # Agent identities
     "profiles/wraith/SOUL.md" =
-      ./agents/wraith/SOUL.md;
+      agentSoul "wraith";
 
     "profiles/vesper/SOUL.md" =
-      ./agents/vesper/SOUL.md;
+      agentSoul "vesper";
 
     "profiles/lyra/SOUL.md" =
-      ./agents/lyra/SOUL.md;
+      agentSoul "lyra";
 
     "profiles/synth/SOUL.md" =
-      ./agents/synth/SOUL.md;
+      agentSoul "synth";
 
     "profiles/pulse/SOUL.md" =
-      ./agents/pulse/SOUL.md;
+      agentSoul "pulse";
 
     # Agent configurations
     "profiles/wraith/config.yaml" = wraithConfig;
@@ -290,6 +312,8 @@ in
       actual_token_file=${config.sops.secrets."saga/actual_mcp_bearer_token".path}
 
       homelable_token_file=${config.sops.secrets."sif/homelable_mcp_api_key".path}
+
+      pfsense_key_file=${config.sops.secrets."vili/hermes/PFSENSE_API_KEY".path}
 
       forgejo_synth_token_file=${config.sops.secrets."vili/hermes/forgejo-synth-token".path}
 
@@ -348,6 +372,17 @@ in
       fi
 
       # --------------------------------------------------------
+      # pfSense WRAITH credential
+      # --------------------------------------------------------
+
+      pfsense_api_key="$(${pkgs.coreutils}/bin/cat "$pfsense_key_file")"
+
+      if [ -z "$pfsense_api_key" ]; then
+        echo "Hermes: pfSense API key missing" >&2
+        exit 1
+      fi
+
+      # --------------------------------------------------------
       # Profile root directory
       # --------------------------------------------------------
 
@@ -391,7 +426,7 @@ in
         # ------------------------------------------------------
 
         # All profiles receive the OpenAI credential.
-        # WRAITH receives Homelable credentials.
+        # WRAITH receives Homelable and pfSense credentials.
         # VESPER receives Actual Budget credentials.
         # SYNTH receives the Forgejo token.
         # PULSE receives the Allos MCP token.
@@ -405,6 +440,7 @@ in
           if [ "$profile" = "wraith" ]; then
             printf 'HOMELABLE_MCP_API_KEY=%s\n' \
               "$homelable_mcp_key"
+            printf 'PFSENSE_API_KEY=%s\n' "$pfsense_api_key"
           fi
 
           if [ "$profile" = "vesper" ]; then
@@ -438,6 +474,7 @@ in
       unset openai_line
       unset actual_mcp_token
       unset homelable_mcp_key
+      unset pfsense_api_key
       unset forgejo_synth_token
     '';
   };
