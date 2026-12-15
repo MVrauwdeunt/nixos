@@ -12,6 +12,7 @@
     ../../modules/tailscale-services.nix
     ../../modules/services/sbom-importer.nix
     ../../modules/services/gatus.nix
+    ../../modules/services/gatus-inventory.nix
     ./apps.nix
     ./nix-cache.nix
     ./cache-upload.nix
@@ -27,19 +28,34 @@
     enable = true;
     tailscale.enable = true;
 
-    settings.endpoints = [
-      {
-        name = "Forgejo";
-        group = "Infrastructure";
-        url = "https://forgejo.fiordland-gar.ts.net/api/v1/version";
-        interval = "60s";
+    inventory = {
+      enable = true;
 
-        conditions = [
-          "[STATUS] == 200"
-          "[CERTIFICATE_EXPIRATION] > 168h"
+      tailnetDomain = "fiordland-gar.ts.net";
+
+      hosts = [
+        "sif"
+        "saga"
+        "mimir"
+        "vili"
+      ];
+
+      exclude = [];
+
+      overrides = {
+        forgejo.path = "/api/v1/version";
+        jellyfin.path = "/health";
+        photos.path = "/api/server/ping";
+        nix-cache.path = "/nix-cache-info";
+
+        adventurelog.path = "/health";
+        adventureapi.path = "/health/";
+
+        hermes.statusConditions = [
+          "[STATUS] == any(200, 401)"
         ];
-      }
-    ];
+      };
+    };
   };
 
   # apps.beszel-agent.enable = true;
