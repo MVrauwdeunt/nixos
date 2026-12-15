@@ -14,6 +14,7 @@
     };
 
     hermes-agent.url = "github:NousResearch/hermes-agent";
+    pfsense-mcp.url = "github:abl030/pfsense-mcp";
 
     honcho = {
       url = "github:plastic-labs/honcho";
