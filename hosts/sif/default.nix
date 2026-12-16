@@ -15,6 +15,7 @@
     ../../modules/services/gatus-inventory.nix
     ./apps.nix
     ./overlook.nix
+    ./overlook-integrations.nix
     ./nix-cache.nix
     ./cache-upload.nix
   ];
