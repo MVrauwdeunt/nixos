@@ -20,12 +20,12 @@ in
     }];
 
     pihole = [{
-      url = "http://syn.${domain}";
+      url = "https://pihole.${domain}/admin";
       password = "\${OVERLOOK_PIHOLE_PASSWORD}";
     }];
 
     homeassistant = [{
-      url = "http://homeassistant.${domain}:8123";
+      url = "https://homeassistant.${domain}";
       token = "\${OVERLOOK_HA_TOKEN}";
     }];
 
