@@ -13,6 +13,7 @@ in
       port = 8096;
       bindAddress = "0.0.0.0";
       tailscaleDefault = true;
+      networks = [ "arr-internal" ];
       usePuidPgid = false;
     })
   ];

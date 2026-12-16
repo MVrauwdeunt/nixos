@@ -18,6 +18,7 @@ in
       bindAddress = "127.0.0.1";
 
       tailscaleDefault = true;
+      networks = [ "arr-internal" ];
 
       # Persistent configuration
       configMount = "/app/config";
@@ -26,7 +27,7 @@ in
       # Upstream runtime settings
       useTimezone = true;
       usePuidPgid = true;
-      bridgeNetwork = true;
+      extraOptions = [ "--network=podman" ];
       disableHealthcheck = false;
 
       environment = {
