@@ -53,7 +53,7 @@
         adventureapi.path = "/health/";
 
         hermes.statusConditions = [
-          "[STATUS] == any(200, 401)"
+          "[STATUS] == any(200, 302, 401)"
         ];
       };
     };

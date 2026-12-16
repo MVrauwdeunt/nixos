@@ -54,6 +54,17 @@
       system = "x86_64-linux";
 
       hosts = [
+
+        {
+          name = "nanna";
+          platform = "raspberry-pi";
+          firmware = "uboot";
+          disk = "/dev/mmcblk0";
+          system = "aarch64-linux";
+          useDisko = false;
+          
+        }
+
         {
           name = "bifrost";
           platform = "hetzner";
@@ -136,6 +147,7 @@
           disk,
           useDisko ? false,
           isolated ? false,
+          system ? "x86_64-linux",
         }:
         lib.nameValuePair name (
           lib.nixosSystem {
@@ -179,7 +191,7 @@
                 ./modules/services/beszel-agent.nix
               ]
 
-              ++ lib.optionals (builtins.elem name [ "ratatosk" "bifrost" "sif" "mimir" "saga" "vili" ]) [
+              ++ lib.optionals (builtins.elem name [ "ratatosk" "bifrost" "sif" "mimir" "saga" "vili" "nanna" ]) [
                 ./modules/users/deploy
                 {
                   my.users.deploy.authorizedKeys = [

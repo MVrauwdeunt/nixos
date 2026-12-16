@@ -1,80 +1,44 @@
+{ self, deploy-rs, ... }:
 
-{ self, deploy-rs, system }:
+let
+  mkNode = name: hostname:
+    let
+      host = self.nixosConfigurations.${name};
+      system = host.pkgs.stdenv.hostPlatform.system;
+    in
+    {
+      inherit hostname;
 
+      sshUser = "deploy";
+
+      profiles.system = {
+        user = "root";
+        path = deploy-rs.lib.${system}.activate.nixos host;
+        magicRollback = false;
+      };
+    };
+in
 {
   nodes = {
-    sif = {
-      hostname = "192.168.100.150";
-      sshUser = "deploy";
-      profiles.system = {
-        user = "root";
-        path = deploy-rs.lib.${system}.activate.nixos self.nixosConfigurations.sif;
-        magicRollback = false;
+    sif = mkNode "sif" "192.168.100.150";
+    bifrost = mkNode "bifrost" "bifrost.fiordland-gar.ts.net";
+    ratatosk = mkNode "ratatosk" "ratatosk.fiordland-gar.ts.net";
+    mimir = mkNode "mimir" "192.168.178.240";
+    saga = mkNode "saga" "192.168.178.250";
+    vili = mkNode "vili" "100.78.198.109";
+    nanna = mkNode "nanna" "192.168.178.210";
+
+    brokkr =
+      let
+        node = mkNode "brokkr" "192.168.60.10";
+      in
+      node // {
+        sshUser = "zanbee";
+        fastConnection = true;
+
+        profiles.system = node.profiles.system // {
+          magicRollback = true;
+        };
       };
-    };
-
-    bifrost = {
-      hostname = "bifrost.fiordland-gar.ts.net";
-      sshUser = "deploy";
-      profiles.system = {
-        user = "root";
-        path = deploy-rs.lib.${system}.activate.nixos self.nixosConfigurations.bifrost;
-        magicRollback = false;
-      };
-    };
-
-    ratatosk = {
-      hostname = "ratatosk.fiordland-gar.ts.net";
-      sshUser = "deploy";
-      profiles.system = {
-        user = "root";
-        path = deploy-rs.lib.${system}.activate.nixos self.nixosConfigurations.ratatosk;
-        magicRollback = false;
-      };
-    };
-
-    mimir = {
-      hostname = "192.168.178.240";
-      sshUser = "deploy";
-      profiles.system = {
-        user = "root";
-        path = deploy-rs.lib.${system}.activate.nixos self.nixosConfigurations.mimir;
-        magicRollback = false;
-      };
-    };
-
-    saga = {
-      hostname = "192.168.178.250";
-      sshUser = "deploy";
-      profiles.system = {
-        user = "root";
-        path = deploy-rs.lib.${system}.activate.nixos self.nixosConfigurations.saga;
-        magicRollback = false;
-      };
-    };
-
-    vili = {
-      hostname = "100.78.198.109";
-      sshUser = "deploy";
-      profiles.system = {
-        user = "root";
-        path = deploy-rs.lib.${system}.activate.nixos self.nixosConfigurations.vili;
-        magicRollback = false;
-      };
-    };
-
-    brokkr = {
-      hostname = "192.168.60.10";
-      sshUser = "zanbee";
-
-      # Transfer the closure directly from the deployment workstation.
-      fastConnection = true;
-
-      profiles.system = {
-        user = "root";
-        path = deploy-rs.lib.${system}.activate.nixos self.nixosConfigurations.brokkr;
-        magicRollback = true;
-      };
-    };
   };
 }
