@@ -9,6 +9,7 @@
     ./forgejo-runner.nix
     ./nix-ci-cache.nix
     ./cd-builder.nix
+    ./arm64-builder.nix
     ./renovate.nix
     ./maintenance.nix
     ./trivy-ci-cache.nix
