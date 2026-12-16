@@ -388,6 +388,9 @@ HERMES_PYTHON
       enable = true;
 
       backend = "podman";
+      extraOptions = [
+        "--add-host=pfSense-6367a9c3ac3cd:192.168.178.1"
+      ];
 
       hostUsers = [
         "zanbee"
