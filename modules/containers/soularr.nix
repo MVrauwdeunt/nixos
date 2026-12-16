@@ -11,11 +11,12 @@ in
       image = "docker.io/mrusse08/soularr:v1.2.3@sha256:e448d49d0ca6091a35653ff9198ebb4a3acf42abfc2f2056490a9a0f0cffd210";
       port = 8265;
       tailscaleDefault = true;
+      networks = [ "arr-internal" ];
 
       bindAddress = "0.0.0.0";
       configMount = "/data";
       usePuidPgid = false;
-      extraOptions = [ "--user=1000:1000" ];
+      extraOptions = [ "--network=podman" "--user=1000:1000" ];
     })
   ];
 

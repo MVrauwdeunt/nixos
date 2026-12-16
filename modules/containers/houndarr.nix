@@ -8,6 +8,7 @@
       port = 8877;
       configMount = "/data";
       tailscaleDefault = true;
+      networks = [ "arr-internal" ];
 
       directoryMode = "0700";
       disableHealthcheck = false;
