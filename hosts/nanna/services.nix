@@ -5,10 +5,7 @@
     ../../modules/tailscale-services.nix
   ];
 
-  my.tailscale.tags = [
-    "server"
-    "nixos"
-  ];
+  my.tailscale.tags = [ "nixos" ];
 
   apps.beszel-agent.enable = true;
 
