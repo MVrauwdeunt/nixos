@@ -40,7 +40,7 @@ in
     };
     image = mkOption {
       type = types.str;
-      default = "lscr.io/linuxserver/unifi-network-application:10.6.109@sha256:31d2bc6f7df15fd737d7995e3907bf24e106e8b55deae22ad7bdea183c9b2e8b";
+      default = "lscr.io/linuxserver/unifi-network-application:10.6.109@sha256:6894641535ce0f052802fa9090789601148f1854fc9a147d88fd7018960f1fc2";
       description = "Container image for UniFi Network Application.";
     };
     mongoImage = mkOption {
