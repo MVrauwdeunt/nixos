@@ -77,6 +77,7 @@ jobs:
           python3 -B ci/test-image-maintenance.py
           python3 -B ci/test-nix-ci-cache.py
           python3 -B ci/test-plan-impact.py
+          python3 -B ci/test-renovate-host-rules.py
           python3 -B ci/test-check-impact.py
           python3 -B ci/test-compare-audits.py
           python3 -B ci/test-fetch-previous-audit.py
@@ -204,6 +205,24 @@ jobs:
             --no-build \
             --no-update-lock-file \
             --show-trace
+
+      - name: Verify generated Renovate host rules
+        if: ${{ steps.impact.outputs.validation_scope != 'selective' && github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository }}
+        shell: bash
+        env:
+          BASE_REVISION: ${{ steps.revisions.outputs.base }}
+          HEAD_REVISION: ${{ steps.revisions.outputs.head }}
+        run: |
+          set -euo pipefail
+
+          if git diff --quiet "$BASE_REVISION" "$HEAD_REVISION" -- \
+            hosts modules flake.nix flake.lock renovate.json \
+            ci/list-host-dependencies.sh ci/renovate-host-rules.py; then
+            echo "No routing-related changes."
+            exit 0
+          fi
+
+          python3 -B ci/renovate-host-rules.py --check --revision "$HEAD_REVISION"
 
       - name: Prepare vulnerability analysis workspace
         if: ${{ github.event_name != 'push' }}

@@ -227,9 +227,9 @@ Current policy includes:
 - Digest pinning.
 - Dependency Dashboard.
 - Two new pull requests per hour.
-- Five concurrent pull requests.
+- Two concurrent Renovate pull requests.
 - Rebasing outdated branches.
-- Grouping related application updates.
+- Grouping regular container updates by evaluated host ownership.
 - Restrictions on database major and selected minor updates.
 - Manual updates for selected specialised images.
 - Renovate automerge disabled.
@@ -237,6 +237,20 @@ Current policy includes:
 Forgejo merge policies are configured separately.
 
 Source: [renovate.json](../../renovate.json)
+
+Host-specific rules are generated from the committed NixOS module graph.
+Regenerate them after committing changes to module ownership:
+
+    python3 -B ci/renovate-host-rules.py
+    git add renovate.json
+
+Routine minor, patch and digest updates share a host-specific PR.
+Shared modules have their own scope; databases, major updates,
+initial digest pins and critical infrastructure stay outside routine groups.
+Existing dependency restrictions and manual merge policy remain in effect.
+Unowned modules retain their previous Renovate behavior.
+CI verifies the generated rules on relevant internal PRs that require
+full validation. Selective container-only PRs reuse the existing impact proof.
 
 ## Artifact types
 
