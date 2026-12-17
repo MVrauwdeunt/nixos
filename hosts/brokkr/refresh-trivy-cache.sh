@@ -2,7 +2,7 @@
 set -euo pipefail
 
 cache=/var/lib/trivy-ci-cache
-expected='Version: 0.72.0'
+expected="${TRIVY_EXPECTED_VERSION:?Expected Trivy version not configured}"
 
 # Refuse to publish databases for an unexpected scanner version.
 version=$(trivy --version | sed -n '1p')
