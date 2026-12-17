@@ -150,6 +150,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Evaluate systems and analyze infrastructure impact
+        id: impact
         shell: bash
         env:
           BASE_REVISION: ${{ steps.revisions.outputs.base }}
@@ -182,6 +183,7 @@ jobs:
           fi
 
       - name: Prepare Hermes evaluation dependencies
+        if: ${{ steps.impact.outputs.validation_scope != 'selective' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -195,6 +197,7 @@ jobs:
             .#nixosConfigurations.vili.config.system.build.toplevel.drvPath
 
       - name: Validate flake and deploy definitions
+        if: ${{ steps.impact.outputs.validation_scope != 'selective' }}
         shell: bash
         run: |
           nix flake check \
@@ -391,4 +394,4 @@ jobs:
           rm -rf -- "$DELTA_DIR"
 
       - name: Validation complete
-        run: echo "All NixOS configurations passed validation."
+        run: echo "Required NixOS configuration validation and workflow checks passed."

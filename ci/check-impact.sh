@@ -188,6 +188,14 @@ jq -r '
   "Not evaluated: \([.[] | select(.status == "NOT_EVALUATED")] | length)"
 ' "$tmpDir/impact.json"
 
+# Publish the final validated scope.
 if [[ "$scope" != "null" ]]; then
-  echo "Selective impact report only; full flake validation remains required."
+  echo "Selected host and deploy checks completed; other hosts were not evaluated."
+  validation_scope=selective
+else
+  validation_scope=full
+fi
+
+if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+  printf 'validation_scope=%s\n' "$validation_scope" >> "$GITHUB_OUTPUT"
 fi

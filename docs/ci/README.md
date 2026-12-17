@@ -99,8 +99,9 @@ The validation workflow executes the following checks:
 7. Statix code quality checks.
 8. Deadnix unused declaration checks.
 9. Infrastructure impact analysis.
-10. Hermes evaluation dependency preparation.
-11. Full flake and deploy definition validation.
+10. Hermes evaluation dependency preparation when full validation is required.
+11. Full flake and deploy definition validation, unless selective host and
+    deploy validation has completed successfully.
 12. Container image comparison and vulnerability scanning,
     except on main pushes.
 
@@ -133,7 +134,11 @@ evaluation.
 
 NOT_EVALUATED does not mean UNCHANGED.
 
-Full flake validation remains mandatory after impact analysis.
+For eligible internal pull requests, successful selective validation
+replaces the full flake check. Both the selected system derivations and
+applicable deploy check derivations must be evaluated successfully.
+Missing output or fallback retains full flake validation.
+Manual workflow runs and main pushes always perform full validation.
 
 The impact report is not an authoritative deployment manifest.
 

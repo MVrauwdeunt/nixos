@@ -113,8 +113,11 @@ class ImpactTests(unittest.TestCase):
         nix.chmod(0o755)
 
         self.calls = self.repo / "calls.log"
+        self.output = self.repo / "step-output"
+        self.output.touch()
 
         self.env.update({
+            "GITHUB_OUTPUT": str(self.output),
             "PATH": str(bin_dir) + os.pathsep + self.env["PATH"],
             "MOCK_HEAD": self.head,
             "MOCK_CALLS": str(self.calls),
@@ -150,6 +153,7 @@ class ImpactTests(unittest.TestCase):
     def assert_full(self, result, fallback=True):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Impact scope: full", result.stdout)
+        self.assertEqual(self.output.read_text(), "validation_scope=full\n")
         self.assertRegex(result.stdout, r"Not evaluated:\s+0\b")
         self.assertRegex(result.stdout, r"sif\s+CHANGED")
         self.assertRegex(result.stdout, r"saga\s+UNCHANGED")
@@ -176,6 +180,7 @@ class ImpactTests(unittest.TestCase):
 
         self.assertRegex(result.stdout, r"sif\s+CHANGED")
         self.assertRegex(result.stdout, r"saga\s+NOT_EVALUATED")
+        self.assertEqual(self.output.read_text(), "validation_scope=selective\n")
 
         self.assertEqual(
             self.calls.read_text().splitlines(),
@@ -218,6 +223,12 @@ class ImpactTests(unittest.TestCase):
             ["selected:base", "combined:head"],
         )
 
+    def test_local_execution_without_step_output(self):
+        del self.env["GITHUB_OUTPUT"]
+        result = self.run_impact()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.output.read_text(), "")
+
     def test_invalid_json(self):
         self.assert_full(self.run_impact("badjson"))
 
@@ -247,6 +258,7 @@ class ImpactTests(unittest.TestCase):
         result = self.run_impact("fullfail", selective=False)
 
         self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.output.read_text(), "")
 
         self.assertNotIn(
             "=== Infrastructure impact report ===",
