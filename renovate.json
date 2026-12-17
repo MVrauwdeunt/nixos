@@ -1,4 +1,3 @@
-
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
@@ -38,7 +37,7 @@
     "dependencies"
   ],
   "prHourlyLimit": 2,
-  "prConcurrentLimit": 5,
+  "prConcurrentLimit": 2,
   "automerge": false,
   "rebaseWhen": "behind-base-branch",
   "dependencyDashboard": true,
@@ -210,6 +209,404 @@
         "ghcr.io/floorlamp/allos"
       ],
       "enabled": false
+    },
+    {
+      "description": "Generated host routing: bifrost branch scope",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchFileNames": [
+        "modules/containers/authelia.nix",
+        "modules/containers/caddy.nix"
+      ],
+      "additionalBranchPrefix": "bifrost/"
+    },
+    {
+      "description": "Generated host routing: bifrost regular updates",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchFileNames": [
+        "modules/containers/authelia.nix",
+        "modules/containers/caddy.nix"
+      ],
+      "matchPackageNames": [
+        "!codeberg.org/forgejo/forgejo",
+        "!docker.io/getmeili/meilisearch",
+        "!docker.io/library/caddy",
+        "!docker.io/library/mariadb",
+        "!docker.io/library/mongo",
+        "!docker.io/library/mysql",
+        "!docker.io/library/postgres",
+        "!docker.io/library/redis",
+        "!docker.io/pgvector/pgvector",
+        "!docker.io/postgis/postgis",
+        "!docker.io/qmcgaw/gluetun",
+        "!docker.io/tensorchord/pgvecto-rs",
+        "!docker.io/valkey/valkey",
+        "!ghcr.io/authelia/authelia",
+        "!ghcr.io/immich-app/postgres"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "Bifrost container updates",
+      "groupSlug": "container-updates",
+      "groupSingleUpdates": true
+    },
+    {
+      "description": "Generated host routing: mimir branch scope",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchFileNames": [
+        "modules/containers/arr-dashboard.nix",
+        "modules/containers/bazarr.nix",
+        "modules/containers/gluetun.nix",
+        "modules/containers/houndarr.nix",
+        "modules/containers/jellyfin.nix",
+        "modules/containers/lidarr.nix",
+        "modules/containers/lidify.nix",
+        "modules/containers/mediamtx.nix",
+        "modules/containers/profilarr.nix",
+        "modules/containers/prowlarr.nix",
+        "modules/containers/radarr.nix",
+        "modules/containers/sabnzbd.nix",
+        "modules/containers/seerr.nix",
+        "modules/containers/slskd.nix",
+        "modules/containers/sonarr.nix",
+        "modules/containers/soularr.nix",
+        "modules/containers/soulsync.nix"
+      ],
+      "additionalBranchPrefix": "mimir/"
+    },
+    {
+      "description": "Generated host routing: mimir regular updates",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchFileNames": [
+        "modules/containers/arr-dashboard.nix",
+        "modules/containers/bazarr.nix",
+        "modules/containers/gluetun.nix",
+        "modules/containers/houndarr.nix",
+        "modules/containers/jellyfin.nix",
+        "modules/containers/lidarr.nix",
+        "modules/containers/lidify.nix",
+        "modules/containers/mediamtx.nix",
+        "modules/containers/profilarr.nix",
+        "modules/containers/prowlarr.nix",
+        "modules/containers/radarr.nix",
+        "modules/containers/sabnzbd.nix",
+        "modules/containers/seerr.nix",
+        "modules/containers/slskd.nix",
+        "modules/containers/sonarr.nix",
+        "modules/containers/soularr.nix",
+        "modules/containers/soulsync.nix"
+      ],
+      "matchPackageNames": [
+        "!codeberg.org/forgejo/forgejo",
+        "!docker.io/getmeili/meilisearch",
+        "!docker.io/library/caddy",
+        "!docker.io/library/mariadb",
+        "!docker.io/library/mongo",
+        "!docker.io/library/mysql",
+        "!docker.io/library/postgres",
+        "!docker.io/library/redis",
+        "!docker.io/pgvector/pgvector",
+        "!docker.io/postgis/postgis",
+        "!docker.io/qmcgaw/gluetun",
+        "!docker.io/tensorchord/pgvecto-rs",
+        "!docker.io/valkey/valkey",
+        "!ghcr.io/authelia/authelia",
+        "!ghcr.io/immich-app/postgres"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "Mimir container updates",
+      "groupSlug": "container-updates",
+      "groupSingleUpdates": true
+    },
+    {
+      "description": "Generated host routing: nanna branch scope",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchFileNames": [
+        "modules/containers/hyperion.nix"
+      ],
+      "additionalBranchPrefix": "nanna/"
+    },
+    {
+      "description": "Generated host routing: nanna regular updates",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchFileNames": [
+        "modules/containers/hyperion.nix"
+      ],
+      "matchPackageNames": [
+        "!codeberg.org/forgejo/forgejo",
+        "!docker.io/getmeili/meilisearch",
+        "!docker.io/library/caddy",
+        "!docker.io/library/mariadb",
+        "!docker.io/library/mongo",
+        "!docker.io/library/mysql",
+        "!docker.io/library/postgres",
+        "!docker.io/library/redis",
+        "!docker.io/pgvector/pgvector",
+        "!docker.io/postgis/postgis",
+        "!docker.io/qmcgaw/gluetun",
+        "!docker.io/tensorchord/pgvecto-rs",
+        "!docker.io/valkey/valkey",
+        "!ghcr.io/authelia/authelia",
+        "!ghcr.io/immich-app/postgres"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "Nanna container updates",
+      "groupSlug": "container-updates",
+      "groupSingleUpdates": true
+    },
+    {
+      "description": "Generated host routing: saga branch scope",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchFileNames": [
+        "modules/containers/actual-budget.nix",
+        "modules/containers/actual-bunq-importer.nix",
+        "modules/containers/actual-mcp.nix",
+        "modules/containers/actual-wallos-importer.nix",
+        "modules/containers/adventurelog.nix",
+        "modules/containers/allos-mcp.nix",
+        "modules/containers/allos.nix",
+        "modules/containers/dawarich.nix",
+        "modules/containers/filebrowser.nix",
+        "modules/containers/immich.nix",
+        "modules/containers/karakeep.nix",
+        "modules/containers/lubelogger.nix",
+        "modules/containers/manyfold.nix",
+        "modules/containers/mazanoke.nix",
+        "modules/containers/mealie.nix",
+        "modules/containers/paperless.nix",
+        "modules/containers/pdf.nix",
+        "modules/containers/spoolman.nix",
+        "modules/containers/tasktrove.nix",
+        "modules/containers/wallos.nix",
+        "modules/containers/wanderer.nix"
+      ],
+      "additionalBranchPrefix": "saga/"
+    },
+    {
+      "description": "Generated host routing: saga regular updates",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchFileNames": [
+        "modules/containers/actual-budget.nix",
+        "modules/containers/actual-bunq-importer.nix",
+        "modules/containers/actual-mcp.nix",
+        "modules/containers/actual-wallos-importer.nix",
+        "modules/containers/adventurelog.nix",
+        "modules/containers/allos-mcp.nix",
+        "modules/containers/allos.nix",
+        "modules/containers/dawarich.nix",
+        "modules/containers/filebrowser.nix",
+        "modules/containers/immich.nix",
+        "modules/containers/karakeep.nix",
+        "modules/containers/lubelogger.nix",
+        "modules/containers/manyfold.nix",
+        "modules/containers/mazanoke.nix",
+        "modules/containers/mealie.nix",
+        "modules/containers/paperless.nix",
+        "modules/containers/pdf.nix",
+        "modules/containers/spoolman.nix",
+        "modules/containers/tasktrove.nix",
+        "modules/containers/wallos.nix",
+        "modules/containers/wanderer.nix"
+      ],
+      "matchPackageNames": [
+        "!codeberg.org/forgejo/forgejo",
+        "!docker.io/getmeili/meilisearch",
+        "!docker.io/library/caddy",
+        "!docker.io/library/mariadb",
+        "!docker.io/library/mongo",
+        "!docker.io/library/mysql",
+        "!docker.io/library/postgres",
+        "!docker.io/library/redis",
+        "!docker.io/pgvector/pgvector",
+        "!docker.io/postgis/postgis",
+        "!docker.io/qmcgaw/gluetun",
+        "!docker.io/tensorchord/pgvecto-rs",
+        "!docker.io/valkey/valkey",
+        "!ghcr.io/authelia/authelia",
+        "!ghcr.io/immich-app/postgres"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "Saga container updates",
+      "groupSlug": "container-updates",
+      "groupSingleUpdates": true
+    },
+    {
+      "description": "Generated host routing: sif branch scope",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchFileNames": [
+        "modules/containers/beszel.nix",
+        "modules/containers/dependency-track.nix",
+        "modules/containers/forgejo.nix",
+        "modules/containers/garmin-bridge.nix",
+        "modules/containers/homebox.nix",
+        "modules/containers/homelable.nix",
+        "modules/containers/n8n.nix",
+        "modules/containers/netalertx.nix",
+        "modules/containers/overlook.nix",
+        "modules/containers/parse-dmarc.nix",
+        "modules/containers/unifi.nix"
+      ],
+      "additionalBranchPrefix": "sif/"
+    },
+    {
+      "description": "Generated host routing: sif regular updates",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchFileNames": [
+        "modules/containers/beszel.nix",
+        "modules/containers/dependency-track.nix",
+        "modules/containers/forgejo.nix",
+        "modules/containers/garmin-bridge.nix",
+        "modules/containers/homebox.nix",
+        "modules/containers/homelable.nix",
+        "modules/containers/n8n.nix",
+        "modules/containers/netalertx.nix",
+        "modules/containers/overlook.nix",
+        "modules/containers/parse-dmarc.nix",
+        "modules/containers/unifi.nix"
+      ],
+      "matchPackageNames": [
+        "!codeberg.org/forgejo/forgejo",
+        "!docker.io/getmeili/meilisearch",
+        "!docker.io/library/caddy",
+        "!docker.io/library/mariadb",
+        "!docker.io/library/mongo",
+        "!docker.io/library/mysql",
+        "!docker.io/library/postgres",
+        "!docker.io/library/redis",
+        "!docker.io/pgvector/pgvector",
+        "!docker.io/postgis/postgis",
+        "!docker.io/qmcgaw/gluetun",
+        "!docker.io/tensorchord/pgvecto-rs",
+        "!docker.io/valkey/valkey",
+        "!ghcr.io/authelia/authelia",
+        "!ghcr.io/immich-app/postgres"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "Sif container updates",
+      "groupSlug": "container-updates",
+      "groupSingleUpdates": true
+    },
+    {
+      "description": "Generated host routing: vili branch scope",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchFileNames": [
+        "modules/containers/honcho.nix",
+        "modules/containers/litellm.nix",
+        "modules/containers/open-webui.nix"
+      ],
+      "additionalBranchPrefix": "vili/"
+    },
+    {
+      "description": "Generated host routing: vili regular updates",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchFileNames": [
+        "modules/containers/honcho.nix",
+        "modules/containers/litellm.nix",
+        "modules/containers/open-webui.nix"
+      ],
+      "matchPackageNames": [
+        "!codeberg.org/forgejo/forgejo",
+        "!docker.io/getmeili/meilisearch",
+        "!docker.io/library/caddy",
+        "!docker.io/library/mariadb",
+        "!docker.io/library/mongo",
+        "!docker.io/library/mysql",
+        "!docker.io/library/postgres",
+        "!docker.io/library/redis",
+        "!docker.io/pgvector/pgvector",
+        "!docker.io/postgis/postgis",
+        "!docker.io/qmcgaw/gluetun",
+        "!docker.io/tensorchord/pgvecto-rs",
+        "!docker.io/valkey/valkey",
+        "!ghcr.io/authelia/authelia",
+        "!ghcr.io/immich-app/postgres"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "Vili container updates",
+      "groupSlug": "container-updates",
+      "groupSingleUpdates": true
     }
   ]
 }
