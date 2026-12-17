@@ -4,7 +4,7 @@ let
   renovateUser = "renovate";
   renovateHome = "/var/lib/renovate";
 
-  renovateImage = "docker.io/renovate/renovate:43.139-full@sha256:c1c399fa676f11258937cb708f6e40fb6659de7e62600b21e7fc2796eb450754";
+  renovateImage = "docker.io/renovate/renovate:45.39.3-full@sha256:fc96e3a067b5a7cbc97abe44932c29c621286b998e052b15cdf5c25befb6f974";
 
 in
 {
