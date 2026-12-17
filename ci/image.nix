@@ -45,7 +45,7 @@ let
 in
 pkgs.dockerTools.buildLayeredImage {
   name = "brokkr-ci";
-  tag = "1.4.0";
+  tag = "1.5.0";
 
   contents = tools ++ [
     nixConfig

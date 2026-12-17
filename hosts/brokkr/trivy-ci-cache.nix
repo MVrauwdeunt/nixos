@@ -32,6 +32,7 @@
 
     environment = {
       HOME = "/var/lib/trivy-ci-cache";
+      TRIVY_EXPECTED_VERSION = "Version: ${pkgs.trivy.version}";
     };
 
     script = builtins.readFile ./refresh-trivy-cache.sh;

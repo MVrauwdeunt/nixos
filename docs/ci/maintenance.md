@@ -320,8 +320,9 @@ the image to the registry.
 
 Do not replace an existing release tag with a different image.
 
-When changing Trivy versions, update and verify the cache refresh
-version requirement as part of the same maintenance change.
+The cache refresh version requirement is derived from pkgs.trivy.
+Rebuild the CI image from the same Nix flake when Trivy changes.
+Verify that both scanner versions match before deployment.
 
 The complete release procedure must be validated for each new CI
 image version.
