@@ -25,7 +25,7 @@ in
     }];
 
     homeassistant = [{
-      url = "http://homeassistant.${domain}:8123";
+      url = "http://192.168.178.12:8123";
       token = "\${OVERLOOK_HA_TOKEN}";
     }];
 
