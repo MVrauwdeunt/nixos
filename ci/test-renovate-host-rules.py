@@ -77,6 +77,7 @@ class HostRulesTests(unittest.TestCase):
                 )
 
                 self.assertTrue(rule["groupSingleUpdates"])
+                self.assertEqual(rule["automerge"], not rule["groupName"].startswith("Shared ("))
 
                 self.assertIn(
                     "!docker.io/library/postgres",

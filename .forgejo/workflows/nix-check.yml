@@ -394,6 +394,35 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
+      - name: Gate automatic container merges
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.event.pull_request.head.ref, 'renovate/') && endsWith(github.event.pull_request.head.ref, '/container-updates') && !startsWith(github.event.pull_request.head.ref, 'renovate/shared-') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if ! jq -e '
+            .schema_version == 1 and
+            (.summary |
+              .changed_pairing_complete == true and
+              .paired_matching_complete == true and
+              .compared_pairs > 0 and
+              .image_statuses.updated == .compared_pairs and
+              .image_statuses.added == 0 and
+              .image_statuses.removed == 0 and
+              .unresolved_changed == 0 and
+              .mutable_candidate_images == 0 and
+              .ambiguous_groups == 0 and
+              .severity_increased == 0 and
+              .added_by_severity.HIGH == 0 and
+              .added_by_severity.CRITICAL == 0
+            )
+          ' "$DELTA_DIR/artifact/delta.json" >/dev/null; then
+            echo "::error::Automatic merge blocked by vulnerability delta policy."
+            exit 1
+          fi
+
+          echo "Automatic container merge security gate passed."
+
       - name: Upload vulnerability analysis artifacts
         if: ${{ always() && env.DELTA_DIR != '' }}
         uses: https://code.forgejo.org/forgejo/upload-artifact@v4

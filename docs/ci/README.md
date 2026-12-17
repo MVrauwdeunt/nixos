@@ -232,7 +232,7 @@ Current policy includes:
 - Grouping regular container updates by evaluated host ownership.
 - Restrictions on database major and selected minor updates.
 - Manual updates for selected specialised images.
-- Renovate automerge disabled.
+- Guarded automerge for regular single-host container updates.
 
 Forgejo merge policies are configured separately.
 
@@ -247,7 +247,7 @@ Regenerate them after committing changes to module ownership:
 Routine minor, patch and digest updates share a host-specific PR.
 Shared modules have their own scope; databases, major updates,
 initial digest pins and critical infrastructure stay outside routine groups.
-Existing dependency restrictions and manual merge policy remain in effect.
+Existing dependency restrictions remain in effect.
 Unowned modules retain their previous Renovate behavior.
 CI verifies the generated rules on relevant internal PRs that require
 full validation. Selective container-only PRs reuse the existing impact proof.
@@ -272,3 +272,20 @@ Runtime compatibility, data migrations and service health require
 separate deployment validation.
 
 These responsibilities belong to subsequent CD phases.
+
+
+### Renovate automatic merges
+
+Regular single-host minor, patch and digest updates may merge
+automatically after required Forgejo validation succeeds.
+
+New HIGH or CRITICAL vulnerability findings, severity increases,
+or incomplete changed-image comparisons block automatic merges.
+
+Databases, critical infrastructure, shared modules, major updates,
+initial digest pins and Nix inputs remain subject to manual merging.
+
+The protected main branch must require successful status checks
+and current branches without administrator bypass.
+
+Automatic merging does not trigger deployment.
