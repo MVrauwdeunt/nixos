@@ -103,6 +103,7 @@ def generate(config, inventory):
             "groupName": title + " container updates",
             "groupSlug": "container-updates",
             "groupSingleUpdates": True,
+            "automerge": len(names) == 1,
         })
 
     return {**config, "packageRules": rules}

@@ -260,7 +260,8 @@
       ],
       "groupName": "Bifrost container updates",
       "groupSlug": "container-updates",
-      "groupSingleUpdates": true
+      "groupSingleUpdates": true,
+      "automerge": true
     },
     {
       "description": "Generated host routing: mimir branch scope",
@@ -342,7 +343,8 @@
       ],
       "groupName": "Mimir container updates",
       "groupSlug": "container-updates",
-      "groupSingleUpdates": true
+      "groupSingleUpdates": true,
+      "automerge": true
     },
     {
       "description": "Generated host routing: nanna branch scope",
@@ -392,7 +394,8 @@
       ],
       "groupName": "Nanna container updates",
       "groupSlug": "container-updates",
-      "groupSingleUpdates": true
+      "groupSingleUpdates": true,
+      "automerge": true
     },
     {
       "description": "Generated host routing: saga branch scope",
@@ -482,7 +485,8 @@
       ],
       "groupName": "Saga container updates",
       "groupSlug": "container-updates",
-      "groupSingleUpdates": true
+      "groupSingleUpdates": true,
+      "automerge": true
     },
     {
       "description": "Generated host routing: sif branch scope",
@@ -552,7 +556,8 @@
       ],
       "groupName": "Sif container updates",
       "groupSlug": "container-updates",
-      "groupSingleUpdates": true
+      "groupSingleUpdates": true,
+      "automerge": true
     },
     {
       "description": "Generated host routing: vili branch scope",
@@ -606,7 +611,10 @@
       ],
       "groupName": "Vili container updates",
       "groupSlug": "container-updates",
-      "groupSingleUpdates": true
+      "groupSingleUpdates": true,
+      "automerge": true
     }
-  ]
+  ],
+  "automergeType": "pr",
+  "platformAutomerge": true
 }
