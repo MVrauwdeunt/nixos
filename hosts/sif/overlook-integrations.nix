@@ -68,5 +68,10 @@ in
       url = "https://seerr.${domain}";
       key = "\${OVERLOOK_SEERR_KEY}";
     }];
+
+    unifi = [{
+      url = "https://unifi.${domain}";
+      key = "\${OVERLOOK_UNIFI_KEY}";
+    }];
   };
 }
