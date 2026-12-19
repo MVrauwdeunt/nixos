@@ -76,6 +76,10 @@ in
       };
     };
 
+    # Outbound email security reporting
+    dmarcReporting.enable = true;
+    tlsrpt.enable = true;
+
     virusScanning = false;
   };
 }
