@@ -534,7 +534,6 @@
         "modules/containers/n8n.nix",
         "modules/containers/netalertx.nix",
         "modules/containers/overlook.nix",
-        "modules/containers/parse-dmarc.nix",
         "modules/containers/unifi.nix"
       ],
       "additionalBranchPrefix": "sif/"
@@ -557,7 +556,6 @@
         "modules/containers/n8n.nix",
         "modules/containers/netalertx.nix",
         "modules/containers/overlook.nix",
-        "modules/containers/parse-dmarc.nix",
         "modules/containers/unifi.nix"
       ],
       "matchPackageNames": [
