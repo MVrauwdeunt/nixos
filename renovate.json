@@ -224,6 +224,21 @@
       "enabled": false
     },
     {
+      "description": "Manage DMARC Report Viewer on Ratatosk",
+      "matchDatasources": [
+        "github-release-attachments"
+      ],
+      "matchPackageNames": [
+        "cry-inc/dmarc-report-viewer"
+      ],
+      "pinDigests": true,
+      "automerge": false,
+      "addLabels": [
+        "nix",
+        "ratatosk"
+      ]
+    },
+    {
       "description": "Generated host routing: bifrost branch scope",
       "matchManagers": [
         "custom.regex"
@@ -626,21 +641,6 @@
       "groupSlug": "container-updates",
       "groupSingleUpdates": true,
       "automerge": true
-    },
-    {
-      "description": "Manage DMARC Report Viewer on Ratatosk",
-      "matchDatasources": [
-        "github-release-attachments"
-      ],
-      "matchPackageNames": [
-        "cry-inc/dmarc-report-viewer"
-      ],
-      "pinDigests": true,
-      "automerge": false,
-      "addLabels": [
-        "nix",
-        "ratatosk"
-      ]
     }
   ],
   "automergeType": "pr",
