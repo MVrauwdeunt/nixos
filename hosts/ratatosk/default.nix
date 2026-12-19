@@ -9,6 +9,8 @@
 
     ./network.nix
     ./mail.nix
+    ./dmarc-report-viewer.nix
+    ../../modules/tailscale-services.nix
     ./dns.nix
     ./nginx.nix
     ./website.nix

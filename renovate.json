@@ -23,6 +23,19 @@
       ],
       "datasourceTemplate": "docker",
       "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "DMARC Report Viewer release asset",
+      "managerFilePatterns": [
+        "/^pkgs\\/dmarc-report-viewer\\/default\\.nix$/"
+      ],
+      "matchStrings": [
+        "version\\s*=\\s*\"(?<currentValue>[^\"]+)\";\\s+src\\s*=\\s*fetchurl\\s*\\{\\s+url\\s*=\\s*\"[^\"]+\";\\s+sha256\\s*=\\s*\"(?<currentDigest>[a-f0-9]{64})\";"
+      ],
+      "datasourceTemplate": "github-release-attachments",
+      "depNameTemplate": "cry-inc/dmarc-report-viewer",
+      "versioningTemplate": "semver"
     }
   ],
   "lockFileMaintenance": {
@@ -209,6 +222,21 @@
         "ghcr.io/floorlamp/allos"
       ],
       "enabled": false
+    },
+    {
+      "description": "Manage DMARC Report Viewer on Ratatosk",
+      "matchDatasources": [
+        "github-release-attachments"
+      ],
+      "matchPackageNames": [
+        "cry-inc/dmarc-report-viewer"
+      ],
+      "pinDigests": true,
+      "automerge": false,
+      "addLabels": [
+        "nix",
+        "ratatosk"
+      ]
     },
     {
       "description": "Generated host routing: bifrost branch scope",
