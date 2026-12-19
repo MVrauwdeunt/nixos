@@ -136,6 +136,7 @@ in
   asgard.security.crowdsec = {
     enable = true;
     firewallBouncer = true;
+    # Use the primary interface name for IPv4 and IPv6 firewall rules.
     publicInterfaces = [ "ens3" ];
 
     extraCollections = [

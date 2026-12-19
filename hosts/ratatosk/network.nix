@@ -3,7 +3,8 @@
 { lib, ... }:
 
 {
-  # Hetzner Rescue gebruikt eth0, NixOS ziet de virtio-interface als enp0s3.
+  # The primary WAN interface is ens3, with enp0s3 as an alternative name.
+  # systemd-networkd matches the alternative name.
   systemd.network.networks."10-wan" = {
     matchConfig.Name = lib.mkForce "enp0s3";
 
