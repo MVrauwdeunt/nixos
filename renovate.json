@@ -239,6 +239,16 @@
       ]
     },
     {
+      "description": "Review UniFi OS Server updates manually",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/lemker/unifi-os-server"
+      ],
+      "automerge": false
+    },
+    {
       "description": "Generated host routing: bifrost branch scope",
       "matchManagers": [
         "custom.regex"
@@ -279,7 +289,8 @@
         "!docker.io/tensorchord/pgvecto-rs",
         "!docker.io/valkey/valkey",
         "!ghcr.io/authelia/authelia",
-        "!ghcr.io/immich-app/postgres"
+        "!ghcr.io/immich-app/postgres",
+        "!ghcr.io/lemker/unifi-os-server"
       ],
       "matchUpdateTypes": [
         "minor",
@@ -362,7 +373,8 @@
         "!docker.io/tensorchord/pgvecto-rs",
         "!docker.io/valkey/valkey",
         "!ghcr.io/authelia/authelia",
-        "!ghcr.io/immich-app/postgres"
+        "!ghcr.io/immich-app/postgres",
+        "!ghcr.io/lemker/unifi-os-server"
       ],
       "matchUpdateTypes": [
         "minor",
@@ -413,7 +425,8 @@
         "!docker.io/tensorchord/pgvecto-rs",
         "!docker.io/valkey/valkey",
         "!ghcr.io/authelia/authelia",
-        "!ghcr.io/immich-app/postgres"
+        "!ghcr.io/immich-app/postgres",
+        "!ghcr.io/lemker/unifi-os-server"
       ],
       "matchUpdateTypes": [
         "minor",
@@ -504,7 +517,8 @@
         "!docker.io/tensorchord/pgvecto-rs",
         "!docker.io/valkey/valkey",
         "!ghcr.io/authelia/authelia",
-        "!ghcr.io/immich-app/postgres"
+        "!ghcr.io/immich-app/postgres",
+        "!ghcr.io/lemker/unifi-os-server"
       ],
       "matchUpdateTypes": [
         "minor",
@@ -534,6 +548,7 @@
         "modules/containers/n8n.nix",
         "modules/containers/netalertx.nix",
         "modules/containers/overlook.nix",
+        "modules/containers/unifi-os-server.nix",
         "modules/containers/unifi.nix"
       ],
       "additionalBranchPrefix": "sif/"
@@ -556,6 +571,7 @@
         "modules/containers/n8n.nix",
         "modules/containers/netalertx.nix",
         "modules/containers/overlook.nix",
+        "modules/containers/unifi-os-server.nix",
         "modules/containers/unifi.nix"
       ],
       "matchPackageNames": [
@@ -573,7 +589,8 @@
         "!docker.io/tensorchord/pgvecto-rs",
         "!docker.io/valkey/valkey",
         "!ghcr.io/authelia/authelia",
-        "!ghcr.io/immich-app/postgres"
+        "!ghcr.io/immich-app/postgres",
+        "!ghcr.io/lemker/unifi-os-server"
       ],
       "matchUpdateTypes": [
         "minor",
@@ -628,7 +645,8 @@
         "!docker.io/tensorchord/pgvecto-rs",
         "!docker.io/valkey/valkey",
         "!ghcr.io/authelia/authelia",
-        "!ghcr.io/immich-app/postgres"
+        "!ghcr.io/immich-app/postgres",
+        "!ghcr.io/lemker/unifi-os-server"
       ],
       "matchUpdateTypes": [
         "minor",

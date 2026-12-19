@@ -6,7 +6,7 @@ let
     "overlook"
     "forgejo"
     "netalertx"
-    "unifi"
+    "unifi-os-server"
     "n8n"
     "garmin-bridge"
     "homelable"
@@ -18,7 +18,7 @@ let
     map (name: ../../modules/containers/${name}.nix) enabledApps;
 in
 {
-  imports = appModules;
+  imports = appModules ++ [ ../../modules/containers/unifi.nix ];
 
   apps =
     (lib.genAttrs enabledApps (_: {
@@ -26,6 +26,15 @@ in
       openFirewall = false;
     }))
     // {
+      unifi.enable = false;
+
+      unifi-os-server = {
+        enable = true;
+        openFirewall = false;
+        informHost = "192.168.100.150";
+        port = 8443;
+      };
+
       homelable = {
         enable = true;
         openFirewall = false;

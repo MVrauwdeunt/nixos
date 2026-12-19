@@ -18,6 +18,7 @@ SHARED = {
 }
 
 CRITICAL = {
+    "ghcr.io/lemker/unifi-os-server",
     "codeberg.org/forgejo/forgejo",
     "docker.io/library/caddy",
     "ghcr.io/authelia/authelia",

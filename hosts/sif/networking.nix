@@ -5,6 +5,7 @@
   networking.useNetworkd = lib.mkForce true;
 
   systemd.network.enable = true;
+
   systemd.network.networks."10-eth0" = {
     matchConfig.Name = "eth0";
     networkConfig = {
@@ -13,12 +14,16 @@
     };
   };
 
-  # Firewall
   networking.firewall = {
     enable = true;
 
-    # SSH + UniFi ports
-    allowedTCPPorts = [ 22 8443 8080 8843 8880 6789 ];
-    allowedUDPPorts = [ 3478 10001 1900 5514 ];
+    # SSH + UniFi OS Server ports
+    allowedTCPPorts = [
+      22 8443 8080 8444 8880 8881 8882 6789
+    ];
+
+    allowedUDPPorts = [
+      3478 10001 1900 5514
+    ];
   };
 }
