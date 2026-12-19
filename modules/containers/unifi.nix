@@ -45,7 +45,7 @@ in
     };
     mongoImage = mkOption {
       type = types.str;
-      default = "docker.io/library/mongo:8.0@sha256:c64925bc6136f6046740ea268a9d0e6a989121bbc4bb788c944520005c368fb6";
+      default = "docker.io/library/mongo:8.0@sha256:409c6c0c62512e19f2b24460e17d5114ed147d555ef4b782d72c902cb816c81c";
       description = "MongoDB container image.";
     };
     dataDir = mkOption {
