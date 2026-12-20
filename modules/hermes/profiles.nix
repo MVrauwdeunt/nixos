@@ -8,7 +8,7 @@
 # WRAITH, VESPER, LYRA, SYNTH, PULSE
 #
 # MCP assignments:
-# WRAITH -> Homelable, pfSense
+# WRAITH -> Homelable, pfSense, Overlook (read-only)
 # VESPER -> Actual Budget
 # LYRA   -> Home Assistant
 # SYNTH  -> Forgejo (read/write, pull requests)
@@ -125,11 +125,16 @@ let
     (import ./mcp/servers/pfsense.nix { inherit pkgs inputs; })
       .services.hermes-agent.mcpServers.pfsense;
 
+  overlookMcp =
+    (import ./mcp/servers/overlook.nix { })
+      .services.hermes-agent.mcpServers.overlook;
+
   wraithConfig = builtins.toJSON (
     agentConfig // {
       mcp_servers = profileMcpServers {
         homelable = homelableMcp;
         pfsense = pfsenseMcp;
+        overlook = overlookMcp;
       };
     }
   );
