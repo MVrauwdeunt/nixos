@@ -5,10 +5,11 @@ let
 
   yaml = pkgs.formats.yaml {};
 
-  hasExtraSources = cfg.extraSources != {};
+  hasExtraConfig = cfg.extraSources != {} || cfg.mcp.enable;
 
   extraConfig = yaml.generate "overlook-extra.yaml" {
     sources = cfg.extraSources;
+    mcp = cfg.mcp.enable;
   };
 in
 {
@@ -35,7 +36,7 @@ in
 
       extraVolumes = [
         "${cfg.dataDir}:/etc/overlook:ro"
-      ] ++ lib.optional hasExtraSources
+      ] ++ lib.optional hasExtraConfig
         "/run/overlook/overlook.yaml:/etc/overlook/overlook.yaml:ro";
 
       extraOptions = [
@@ -54,6 +55,8 @@ in
       description = "Overlook container image.";
     };
 
+    mcp.enable = lib.mkEnableOption "Overlook read-only MCP server";
+
     extraSources = lib.mkOption {
       type = lib.types.attrsOf yaml.type;
       default = {};
@@ -61,7 +64,7 @@ in
     };
   };
 
-  config = lib.mkIf (cfg.enable && hasExtraSources) {
+  config = lib.mkIf (cfg.enable && hasExtraConfig) {
     systemd.services.podman-overlook = {
       restartTriggers = [ extraConfig ];
 

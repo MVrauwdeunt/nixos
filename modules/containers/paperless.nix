@@ -51,7 +51,7 @@ in
     (import ./common.nix {
       name = "paperless-db";
 
-      image = "docker.io/library/mariadb:11.8.10@sha256:73c35e8483b56390cc98f8d6d9840244bd03c929aea7109490641b9389a18088";
+      image = "docker.io/library/mariadb:11.8.10@sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8";
 
       port = 3306;
       publishedPorts = [ ];

@@ -9,6 +9,7 @@
     "forgejo"
     "homeassistant"
     "homelable"
+    "overlook"
     "pfsense"
   ] (_: { enabled = false; });
 }
