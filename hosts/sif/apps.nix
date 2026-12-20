@@ -27,6 +27,13 @@ in
       openFirewall = false;
     }))
     // {
+      unifi-mcp = {
+        enable = true;
+        openFirewall = false;
+        tailscale.enable = false;
+        listenAddress = "100.108.247.120";
+      };
+
       unifi.enable = false;
 
       unifi-os-server = {
