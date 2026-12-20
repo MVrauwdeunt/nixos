@@ -7,6 +7,7 @@ let
     "forgejo"
     "netalertx"
     "unifi-os-server"
+    "unifi-mcp"
     "n8n"
     "garmin-bridge"
     "homelable"
