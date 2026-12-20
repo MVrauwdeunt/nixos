@@ -42,7 +42,7 @@
         "vili"
       ];
 
-      exclude = [];
+      exclude = [ "unifi-mcp" ];
 
       overrides = {
         forgejo.path = "/api/v1/version";
