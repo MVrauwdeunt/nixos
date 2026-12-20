@@ -548,6 +548,7 @@
         "modules/containers/n8n.nix",
         "modules/containers/netalertx.nix",
         "modules/containers/overlook.nix",
+        "modules/containers/unifi-mcp.nix",
         "modules/containers/unifi-os-server.nix",
         "modules/containers/unifi.nix"
       ],
@@ -571,6 +572,7 @@
         "modules/containers/n8n.nix",
         "modules/containers/netalertx.nix",
         "modules/containers/overlook.nix",
+        "modules/containers/unifi-mcp.nix",
         "modules/containers/unifi-os-server.nix",
         "modules/containers/unifi.nix"
       ],
