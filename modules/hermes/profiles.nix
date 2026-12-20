@@ -8,7 +8,7 @@
 # WRAITH, VESPER, LYRA, SYNTH, PULSE
 #
 # MCP assignments:
-# WRAITH -> Homelable, pfSense, Overlook (read-only)
+# WRAITH -> Homelable, pfSense, Overlook, UniFi (read-only)
 # VESPER -> Actual Budget
 # LYRA   -> Home Assistant
 # SYNTH  -> Forgejo (read/write, pull requests)
@@ -70,7 +70,7 @@ let
       out-of-scope work to NYX. Never read another profile's credentials,
       invoke its launcher, or bypass MCP restrictions with shell or HTTP.
       If an assigned tool is unavailable, report it rather than bypassing it.
-      WRAITH may inspect pfSense but never change its configuration.
+      WRAITH may inspect pfSense and UniFi but never change their configuration.
     '';
 
   # PULSE - Allos MCP
@@ -129,12 +129,17 @@ let
     (import ./mcp/servers/overlook.nix { })
       .services.hermes-agent.mcpServers.overlook;
 
+  unifiMcp =
+    (import ./mcp/servers/unifi.nix { })
+      .services.hermes-agent.mcpServers.unifi;
+
   wraithConfig = builtins.toJSON (
     agentConfig // {
       mcp_servers = profileMcpServers {
         homelable = homelableMcp;
         pfsense = pfsenseMcp;
         overlook = overlookMcp;
+        unifi = unifiMcp;
       };
     }
   );
@@ -253,6 +258,10 @@ in
     sopsFile = ../../secrets.yaml;
   };
 
+  sops.secrets."sif/unifi_mcp_bearer_token" = {
+    sopsFile = ../../secrets.yaml;
+  };
+
   sops.secrets."vili/hermes/PFSENSE_API_KEY" = {
     sopsFile = ../../secrets.yaml;
   };
@@ -317,6 +326,8 @@ in
       actual_token_file=${config.sops.secrets."saga/actual_mcp_bearer_token".path}
 
       homelable_token_file=${config.sops.secrets."sif/homelable_mcp_api_key".path}
+
+      unifi_token_file=${config.sops.secrets."sif/unifi_mcp_bearer_token".path}
 
       pfsense_key_file=${config.sops.secrets."vili/hermes/PFSENSE_API_KEY".path}
 
@@ -388,6 +399,19 @@ in
       fi
 
       # --------------------------------------------------------
+      # UniFi WRAITH credential
+      # --------------------------------------------------------
+
+      unifi_mcp_token="$(
+        ${pkgs.coreutils}/bin/cat "$unifi_token_file"
+      )"
+
+      if [ -z "$unifi_mcp_token" ]; then
+        echo "Hermes: UniFi MCP bearer token missing" >&2
+        exit 1
+      fi
+
+      # --------------------------------------------------------
       # Profile root directory
       # --------------------------------------------------------
 
@@ -431,7 +455,7 @@ in
         # ------------------------------------------------------
 
         # All profiles receive the OpenAI credential.
-        # WRAITH receives Homelable and pfSense credentials.
+        # WRAITH receives Homelable, pfSense and UniFi credentials.
         # VESPER receives Actual Budget credentials.
         # SYNTH receives the Forgejo token.
         # PULSE receives the Allos MCP token.
@@ -446,6 +470,7 @@ in
             printf 'HOMELABLE_MCP_API_KEY=%s\n' \
               "$homelable_mcp_key"
             printf 'PFSENSE_API_KEY=%s\n' "$pfsense_api_key"
+            printf 'UNIFI_MCP_TOKEN=%s\n' "$unifi_mcp_token"
           fi
 
           if [ "$profile" = "vesper" ]; then
@@ -480,6 +505,7 @@ in
       unset actual_mcp_token
       unset homelable_mcp_key
       unset pfsense_api_key
+      unset unifi_mcp_token
       unset forgejo_synth_token
     '';
   };
