@@ -11,12 +11,12 @@ in
 
       port = 13000;
       containerPort = 3000;
-      bindAddress = "127.0.0.1";
+      bindAddress = cfg.listenAddress;
 
       mountConfig = false;
       createDataDir = false;
       usePuidPgid = false;
-      tailscaleDefault = true;
+      tailscaleDefault = false;
 
       environment = {
         UNIFI_NETWORK_HOST = "192.168.100.150";
@@ -37,7 +37,7 @@ in
         UNIFI_MCP_HOST = "0.0.0.0";
         UNIFI_MCP_PORT = "3000";
 
-        UNIFI_MCP_ALLOWED_HOSTS = "localhost,localhost:*,127.0.0.1,127.0.0.1:*,unifi-mcp.fiordland-gar.ts.net,unifi-mcp.fiordland-gar.ts.net:*";
+        UNIFI_MCP_ALLOWED_HOSTS = "localhost,localhost:*,127.0.0.1,127.0.0.1:*,sif.fiordland-gar.ts.net,sif.fiordland-gar.ts.net:*";
         UNIFI_MCP_ENABLE_DNS_REBINDING_PROTECTION = "true";
 
         UNIFI_MCP_HTTP_AUTH_TOKEN_FILE = "/run/secrets/mcp-token";
@@ -65,6 +65,12 @@ in
     })
   ];
 
+  options.apps.unifi-mcp.listenAddress = lib.mkOption {
+    type = lib.types.str;
+    default = "127.0.0.1";
+    description = "Host address for UniFi MCP.";
+  };
+
   options.apps.unifi-mcp.image = lib.mkOption {
     type = lib.types.str;
     default = "ghcr.io/sirkirby/unifi-network-mcp:0.60.0@sha256:e8ecc9d87961b3a5d2a824c9242a36a0eb4ee60a6839d798e1badf11d4c0e974";
@@ -80,9 +86,13 @@ in
       restartUnits = [ "podman-unifi-mcp.service" ];
     });
 
+    networking.firewall.interfaces.tailscale0.allowedTCPPorts = [
+      cfg.port
+    ];
+
     systemd.services.podman-unifi-mcp = {
-      after = [ "podman-unifi-os-server.service" ];
-      wants = [ "podman-unifi-os-server.service" ];
+      after = [ "podman-unifi-os-server.service" "tailscaled.service" ];
+      wants = [ "podman-unifi-os-server.service" "tailscaled.service" ];
     };
   };
 }
