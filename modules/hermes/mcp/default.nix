@@ -11,5 +11,6 @@
     "homelable"
     "overlook"
     "pfsense"
+    "unifi"
   ] (_: { enabled = false; });
 }
