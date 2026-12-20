@@ -1,6 +1,8 @@
 { config, lib, pkgs, ... }:
 
 {
+  apps.overlook.mcp.enable = true;
+
   apps.overlook.extraSources = {
     gatus = [
       {
