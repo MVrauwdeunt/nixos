@@ -27,6 +27,8 @@ in
     saga = mkNode "saga" "192.168.178.250";
     vili = mkNode "vili" "100.78.198.109";
     nanna = mkNode "nanna" "192.168.178.210";
+    vidar = mkNode "vidar" "192.168.178.19";
+
 
     brokkr =
       let
