@@ -169,6 +169,7 @@ in
             type = lib.types.enum [
               "http"
               "https"
+              "https+insecure"
             ];
 
             default = "http";

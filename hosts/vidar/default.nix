@@ -1,0 +1,26 @@
+{ lib, ... }:
+
+{
+  imports = [
+    ./hardware.nix
+    ./tailscale.nix
+    ./wol.nix
+    ./gpu.nix
+    ./desktop.nix
+    ./kiosk.nix
+    ./headless.nix
+    ./sunshine.nix
+    ./steam.nix
+    ./gaming-profiles.nix
+    ../../modules/users/zanbee
+  ];
+
+  networking.useDHCP = true;
+
+  services.qemuGuest.enable = lib.mkForce false;
+
+
+  my.vidar.gaming.enable = false;
+
+  system.stateVersion = lib.mkForce "26.11";
+}

@@ -66,6 +66,14 @@
         }
 
         {
+          name = "vidar";
+          platform = "bare-metal";
+          firmware = "uefi";
+          disk = "/dev/disk/by-id/ata-Samsung_SSD_850_EVO_250GB_S21PNXBGA99812Z";
+          useDisko = true;
+        }
+
+        {
           name = "bifrost";
           platform = "hetzner";
           firmware = "bios";
@@ -191,7 +199,7 @@
                 ./modules/services/beszel-agent.nix
               ]
 
-              ++ lib.optionals (builtins.elem name [ "ratatosk" "bifrost" "sif" "mimir" "saga" "vili" "nanna" ]) [
+              ++ lib.optionals (builtins.elem name [ "ratatosk" "bifrost" "sif" "mimir" "saga" "vili" "nanna" "vidar" ]) [
                 ./modules/users/deploy
                 {
                   my.users.deploy.authorizedKeys = [
