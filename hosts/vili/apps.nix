@@ -35,8 +35,8 @@ in
     systemdUnit = "hermes-agent.service";
   };
 
-  apps = (lib.genAttrs enabledApps (_: {
+  apps = lib.genAttrs enabledApps (_: {
     enable = true;
     openFirewall = false;
-  }));
+  });
 }
