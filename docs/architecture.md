@@ -124,7 +124,6 @@ Source: [hosts/mimir](../hosts/mimir/)
 
 Provides AI services and integrations, including:
 
-- Open WebUI
 - LiteLLM
 - Hermes Agent
 - Honcho
