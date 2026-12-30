@@ -54,7 +54,7 @@ in
     redisImage = lib.mkOption {
       type = lib.types.str;
       default =
-        "docker.io/library/redis:8@sha256:388ac71aef2483ab383a2efe3dfc8bbb1f746339e5239382969b35070b73d00b";
+        "docker.io/library/redis:8@sha256:1a83f8503a70bf0197c8a1dbf96a12ade5954714e9170955cc6e9159431b7a71";
       description = "Redis 8 container image";
     };
 
