@@ -11,10 +11,7 @@ let
   secret = name: config.sops.placeholder.${name};
 
   clientFiles =
-    lib.optionals cfg.oidc.openWebui.enable [
-      ./authelia-clients/open-webui.nix
-    ]
-    ++ lib.optionals cfg.oidc.actualBudget.enable [
+    lib.optionals cfg.oidc.actualBudget.enable [
       ./authelia-clients/actual-budget.nix
     ]
     ++ lib.optionals cfg.oidc.wallos.enable [
@@ -91,9 +88,6 @@ in
 
     oidc = {
       enable = lib.mkEnableOption "Authelia OIDC provider";
-
-      openWebui.enable =
-        lib.mkEnableOption "Open WebUI OIDC client";
 
       actualBudget.enable =
         lib.mkEnableOption "Actual Budget OIDC client";

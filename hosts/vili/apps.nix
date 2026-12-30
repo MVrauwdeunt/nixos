@@ -8,7 +8,6 @@ let
   ];
 
   enabledApps = [
-    "open-webui"
     "litellm"
     "honcho"
   ];
@@ -36,14 +35,8 @@ in
     systemdUnit = "hermes-agent.service";
   };
 
-  apps = (lib.genAttrs enabledApps (_: {
+  apps = lib.genAttrs enabledApps (_: {
     enable = true;
     openFirewall = false;
-  })) // {
-    open-webui = {
-      enable = true;
-      openFirewall = false;
-      oidc.enable = true;
-    };
-  };
+  });
 }

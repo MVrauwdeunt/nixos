@@ -64,7 +64,6 @@ in
     oidc = {
       enable = true;
 
-      openWebui.enable = true;
       actualBudget.enable = true;
       wallos.enable = true;
       forgejo.enable = true;
