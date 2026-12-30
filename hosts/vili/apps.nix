@@ -8,7 +8,6 @@ let
   ];
 
   enabledApps = [
-    "open-webui"
     "litellm"
     "honcho"
   ];
@@ -39,11 +38,5 @@ in
   apps = (lib.genAttrs enabledApps (_: {
     enable = true;
     openFirewall = false;
-  })) // {
-    open-webui = {
-      enable = true;
-      openFirewall = false;
-      oidc.enable = true;
-    };
-  };
+  }));
 }

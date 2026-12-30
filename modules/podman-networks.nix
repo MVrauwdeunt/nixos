@@ -84,10 +84,6 @@ in
         after = [ "${aiUnit}.service" ];
       };
 
-      systemd.services.podman-open-webui = {
-        requires = [ "${aiUnit}.service" ];
-        after = [ "${aiUnit}.service" ];
-      };
     })
   ];
 }
