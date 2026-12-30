@@ -3,6 +3,14 @@
 {
   imports = [
     ./hardware.nix
+    ./tailscale.nix
+    ./wol.nix
+    ./gpu.nix
+    ./desktop.nix
+    ./kiosk.nix
+    ./headless.nix
+    ./sunshine.nix
+    ./steam.nix
     ./gaming-profiles.nix
     ../../modules/users/zanbee
   ];
@@ -11,10 +19,6 @@
 
   services.qemuGuest.enable = lib.mkForce false;
 
-  services.tailscale = {
-    enable = true;
-    openFirewall = true;
-  };
 
   my.vidar.gaming.enable = false;
 

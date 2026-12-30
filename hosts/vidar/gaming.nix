@@ -1,60 +1,13 @@
 { config, pkgs, ... }:
 
 {
-  nixpkgs.config.allowUnfree = true;
 
-  hardware.graphics = {
-    enable = true;
-    enable32Bit = true;
 
-    extraPackages = with pkgs; [
-      intel-vaapi-driver
-    ];
-  };
 
-  services.xserver = {
-    enable = true;
-    videoDrivers = [ "nvidia" ];
 
-    displayManager.lightdm.enable = true;
-    desktopManager.xfce.enable = true;
-  };
-
-  hardware.nvidia = {
-    open = false;
-
-    package =
-      config.boot.kernelPackages.nvidiaPackages.legacy_580;
-
-    modesetting.enable = true;
-
-    prime = {
-      intelBusId = "PCI:0:2:0";
-      nvidiaBusId = "PCI:1:0:0";
-
-      offload = {
-        enable = true;
-        enableOffloadCmd = true;
-      };
-    };
-  };
-
-  users.users.gaming = {
-    isNormalUser = true;
-    description = "Vidar gaming session";
-    extraGroups = [ "video" "render" "uinput" ];
-  };
 
   hardware.uinput.enable = true;
 
-  services.displayManager = {
-    defaultSession = "xfce";
-
-    autoLogin = {
-      enable = true;
-      user = "gaming";
-    };
-  };
 
   security.rtkit.enable = true;
 
@@ -67,12 +20,6 @@
 
   programs.steam.enable = true;
 
-  environment.systemPackages = with pkgs; [
-    libva-utils
-    mesa-demos
-    pciutils
-    vulkan-tools
-  ];
 
   services.sunshine = {
     enable = true;

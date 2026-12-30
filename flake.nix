@@ -71,7 +71,6 @@
           firmware = "uefi";
           disk = "/dev/disk/by-id/ata-Samsung_SSD_850_EVO_250GB_S21PNXBGA99812Z";
           useDisko = true;
-          isolated = true;
         }
 
         {
