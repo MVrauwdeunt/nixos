@@ -40,11 +40,15 @@
         "saga"
         "mimir"
         "vili"
+        "vidar"
       ];
 
       exclude = [];
 
       overrides = {
+        sunshine.statusConditions = [
+          "[STATUS] == any(200, 302, 401)"
+        ];
         forgejo.path = "/api/v1/version";
         jellyfin.path = "/health";
         photos.path = "/api/server/ping";
@@ -60,5 +64,5 @@
     };
   };
 
-  # apps.beszel-agent.enable = true;
+  apps.beszel-agent.enable = true;
 }

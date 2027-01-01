@@ -17,5 +17,5 @@
 
   infrastructure.podman.networks.arr-internal = true;
 
-  # apps.beszel-agent.enable = true;
+  apps.beszel-agent.enable = true;
 }

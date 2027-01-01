@@ -1,6 +1,10 @@
 { pkgs, ... }:
 
 {
+  programs.gamemode.enable = true;
+
+  users.users.gaming.extraGroups = [ "gamemode" ];
+
   programs.steam = {
     enable = true;
 

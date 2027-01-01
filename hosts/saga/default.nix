@@ -13,5 +13,5 @@
     ./apps.nix
   ];
 
-  # apps.beszel-agent.enable = true;
+  apps.beszel-agent.enable = true;
 }
