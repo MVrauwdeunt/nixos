@@ -9,6 +9,7 @@
     ./desktop.nix
     ./kiosk.nix
     ./headless.nix
+    ./resolution.nix
     ./sunshine.nix
     ./steam.nix
     ./gaming-profiles.nix
