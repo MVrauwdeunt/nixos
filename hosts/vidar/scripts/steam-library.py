@@ -21,6 +21,10 @@ LIBRARIES = [
     )
 ]
 
+LABELS = json.loads(
+    os.environ.get("VIDAR_STEAM_LIBRARY_LABELS", "{}")
+)
+
 FILES = [
     STEAM / "steamapps/libraryfolders.vdf",
     STEAM / "config/libraryfolders.vdf",
@@ -164,11 +168,26 @@ def main():
         )
     ]
 
-    if not missing:
+    for doc in documents.values():
+        for entry in doc["folders"].values():
+            if not isinstance(entry, dict):
+                continue
+
+            path = entry.get("path")
+            label = LABELS.get(path)
+
+            if label is not None and entry.get("label") != label:
+                entry["label"] = label
+                doc["changed"] = True
+                log(f"Setting library label: {path} -> {label}")
+
+    if not missing and not any(
+        doc["changed"] for doc in documents.values()
+    ):
         log("All configured Steam libraries are registered")
         return
 
-    if not mount_available():
+    if missing and not mount_available():
         log("TrueNAS storage unavailable; deferred")
         return
 
@@ -203,7 +222,7 @@ def main():
 
             entry = {
                 "path": str(library),
-                "label": "",
+                "label": LABELS.get(str(library), ""),
                 "contentid": str(secrets.randbelow(2**63 - 1) + 1),
                 "totalsize": "0",
                 "update_clean_bytes_tally": "0",

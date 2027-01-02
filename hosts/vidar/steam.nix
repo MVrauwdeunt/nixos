@@ -14,6 +14,12 @@ in
     description = "Automatically registered Steam libraries.";
   };
 
+  options.my.vidar.steam.libraryLabels = lib.mkOption {
+    type = lib.types.attrsOf lib.types.str;
+    default = {};
+    description = "Declarative Steam library display names.";
+  };
+
   config = {
     programs.gamemode.enable = true;
 
@@ -43,6 +49,10 @@ in
       "/mnt/games/steam"
     ];
 
+    my.vidar.steam.libraryLabels = {
+      "/mnt/games/steam" = "Hoenir";
+    };
+
     systemd.user.services.vidar-steam-library =
       lib.mkIf (cfg.libraries != []) {
         description = "Vidar Steam Library Synchronization";
@@ -53,6 +63,9 @@ in
 
         environment.VIDAR_STEAM_LIBRARIES =
           builtins.toJSON cfg.libraries;
+
+        environment.VIDAR_STEAM_LIBRARY_LABELS =
+          builtins.toJSON cfg.libraryLabels;
 
         serviceConfig = {
           Type = "oneshot";
