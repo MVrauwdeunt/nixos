@@ -65,4 +65,7 @@
   };
 
   apps.beszel-agent.enable = true;
+
+  # Allow the local Beszel Hub to monitor Sif.
+  networking.firewall.interfaces.podman0.allowedTCPPorts = [ 45876 ];
 }
