@@ -9,6 +9,8 @@ import tempfile
 import time
 
 import vdf
+from PIL import Image, ImageOps
+import io
 
 BASE = pathlib.Path(sys.argv[1])
 OUTPUT = pathlib.Path(sys.argv[2])
@@ -85,17 +87,99 @@ def nas_available():
 
 def artwork(appid):
     cache = STEAM / "appcache/librarycache"
+    cover_dir = OUTPUT.parent / "vidar-covers"
 
-    candidates = [
-        cache / f"{appid}_library_600x900.jpg",
-        cache / f"{appid}_header.jpg",
-        cache / appid / "library_600x900.jpg",
-        cache / appid / "header.jpg",
-    ]
+    candidates = list(cache.glob(f"{appid}_*"))
+
+    app_dir = cache / appid
+
+    if app_dir.is_dir():
+        candidates.extend(app_dir.rglob("*"))
+
+    def priority(path):
+        name = path.name.removeprefix(
+            f"{appid}_"
+        ).casefold()
+
+        if name.startswith("library_600x900"):
+            return 0
+        if name.startswith("library_capsule"):
+            return 1
+        if name.startswith("library_header"):
+            return 2
+        if name.startswith("header"):
+            return 3
+
+        return 99
+
+    candidates = sorted(
+        candidates,
+        key=lambda path: (priority(path), str(path)),
+    )
 
     for candidate in candidates:
-        if candidate.is_file():
-            return str(candidate)
+        if priority(candidate) == 99:
+            continue
+
+        if candidate.suffix.lower() not in (
+            ".jpg", ".jpeg", ".png", ".webp"
+        ):
+            continue
+
+        if not candidate.is_file():
+            continue
+
+        temporary = None
+
+        try:
+            content = candidate.read_bytes()
+
+            digest = hashlib.sha256(
+                content
+            ).hexdigest()[:16]
+
+            target = cover_dir / f"{appid}-{digest}.png"
+
+            if target.is_file():
+                return str(target)
+
+            cover_dir.mkdir(parents=True, exist_ok=True)
+
+            with Image.open(io.BytesIO(content)) as source_image:
+                image = ImageOps.exif_transpose(
+                    source_image
+                ).convert("RGB")
+
+                image.thumbnail(
+                    (600, 900),
+                    Image.Resampling.LANCZOS,
+                )
+
+                fd, temporary = tempfile.mkstemp(
+                    suffix=".png",
+                    dir=cover_dir,
+                )
+
+                os.close(fd)
+
+                image.save(
+                    temporary,
+                    format="PNG",
+                    optimize=True,
+                )
+
+                os.replace(temporary, target)
+
+            log(f"Generated cover for Steam app {appid}")
+
+            return str(target)
+
+        except (OSError, ValueError, Image.DecompressionBombError) as error:
+            log(f"Cover conversion failed for {appid}: {error}")
+
+        finally:
+            if temporary:
+                pathlib.Path(temporary).unlink(missing_ok=True)
 
     return "steam.png"
 
@@ -191,13 +275,12 @@ def generate(inventory):
     ):
         config["apps"].append({
             "name": game["name"],
-            "detached": [
-                "setsid "
-                "/run/current-system/sw/bin/gamemoderun "
-                "/run/current-system/sw/bin/nvidia-offload "
-                "/run/current-system/sw/bin/steam "
-                f"-applaunch {appid}"
-            ],
+            "cmd": (
+                "/run/current-system/sw/bin/vidar-application "
+                f"game {appid}"
+            ),
+            "auto-detach": False,
+            "wait-all": False,
             "image-path": artwork(appid),
         })
 
