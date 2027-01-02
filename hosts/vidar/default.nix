@@ -16,6 +16,7 @@
     ./game-processes.nix
     ./game-pause.nix
     ./steam.nix
+    ./game-storage.nix
     ./gaming-profiles.nix
     ../../modules/users/zanbee
   ];
