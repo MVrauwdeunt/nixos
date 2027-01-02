@@ -9,7 +9,12 @@
     ./desktop.nix
     ./kiosk.nix
     ./headless.nix
+    ./resolution.nix
     ./sunshine.nix
+    ./monitoring.nix
+    ./session-manager.nix
+    ./game-processes.nix
+    ./game-pause.nix
     ./steam.nix
     ./gaming-profiles.nix
     ../../modules/users/zanbee

@@ -17,4 +17,5 @@
   ];
 
   infrastructure.podman.aiBackend.enable = true;
+  apps.beszel-agent.enable = true;
 }

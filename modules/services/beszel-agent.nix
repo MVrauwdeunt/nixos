@@ -9,9 +9,11 @@ in
   options.apps.beszel-agent = {
     enable = mkEnableOption "Beszel agent";
 
-    sshOnly = mkEnableOption ''
-      SSH-only monitoring over Tailscale
-    '';
+    sshOnly = mkOption {
+      type = types.bool;
+      default = true;
+      description = "SSH-only monitoring over Tailscale.";
+    };
   };
 
   config = mkIf cfg.enable {

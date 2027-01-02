@@ -4,19 +4,35 @@
   services.sunshine = {
     enable = true;
     autoStart = true;
-    capSysAdmin = false;
+    capSysAdmin = true;
     openFirewall = false;
+
+    applications.apps = [
+      {
+        name = "Desktop";
+        image-path = "desktop.png";
+      }
+      {
+        name = "Steam Big Picture";
+        detached = [
+          "setsid /run/current-system/sw/bin/gamemoderun /run/current-system/sw/bin/nvidia-offload /run/current-system/sw/bin/steam -bigpicture"
+        ];
+        image-path = "steam.png";
+      }
+    ];
 
     settings = {
       sunshine_name = "Vidar";
 
-      capture = "x11";
-      encoder = "nvenc";
+      capture = "kms";
+      encoder = "vaapi";
+      adapter_name = "/dev/dri/by-path/pci-0000:00:02.0-render";
 
       hevc_mode = 1;
       av1_mode = 1;
 
       origin_web_ui_allowed = "pc";
+      csrf_allowed_origins = "https://sunshine.fiordland-gar.ts.net";
     };
   };
 
