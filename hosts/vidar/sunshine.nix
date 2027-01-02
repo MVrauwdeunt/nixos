@@ -1,4 +1,4 @@
-{ ... }:
+{ pkgs, ... }:
 
 {
   services.sunshine = {
@@ -23,6 +23,7 @@
 
     settings = {
       sunshine_name = "Vidar";
+      gamepad = "ds5";
 
       capture = "kms";
       encoder = "vaapi";
@@ -42,6 +43,33 @@
   # Expose NVIDIA driver libraries for NVENC.
   systemd.user.services.sunshine.environment.LD_LIBRARY_PATH =
     "/run/opengl-driver/lib";
+
+  # Ensure Sunshine has access to the gaming X11 session.
+  systemd.user.services.sunshine.environment = {
+    DISPLAY = ":0";
+    XAUTHORITY = "/home/gaming/.Xauthority";
+  };
+
+  # Wait until the headless HDMI output has an active mode.
+  systemd.user.services.sunshine.serviceConfig.ExecStartPre = [
+    (pkgs.writeShellScript "vidar-sunshine-wait-display" ''
+      set -o pipefail
+
+      for attempt in {1..30}; do
+        if ${pkgs.coreutils}/bin/timeout 2 \
+          ${pkgs.xrandr}/bin/xrandr --current 2>/dev/null |
+          ${pkgs.gawk}/bin/awk \
+            '$1 ~ /^HDMI-[0-9]+$/ && $2 == "connected" && $0 ~ /[0-9]+x[0-9]+\+/ {ready=1} END {exit !ready}'; then
+          echo "Vidar display ready"
+          exit 0
+        fi
+        ${pkgs.coreutils}/bin/sleep 1
+      done
+      echo "Vidar display not ready" >&2
+      exit 1
+    '')
+  ];
+  systemd.user.services.sunshine.serviceConfig.TimeoutStartSec = "100s";
 
   hardware.uinput.enable = true;
 
