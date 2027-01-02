@@ -11,6 +11,7 @@
     ./headless.nix
     ./resolution.nix
     ./sunshine.nix
+    ./game-applications.nix
     ./monitoring.nix
     ./session-manager.nix
     ./game-processes.nix

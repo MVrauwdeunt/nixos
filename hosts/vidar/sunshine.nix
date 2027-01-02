@@ -7,19 +7,6 @@
     capSysAdmin = true;
     openFirewall = false;
 
-    applications.apps = [
-      {
-        name = "Desktop";
-        image-path = "desktop.png";
-      }
-      {
-        name = "Steam Big Picture";
-        detached = [
-          "setsid /run/current-system/sw/bin/gamemoderun /run/current-system/sw/bin/nvidia-offload /run/current-system/sw/bin/steam -bigpicture"
-        ];
-        image-path = "steam.png";
-      }
-    ];
 
     settings = {
       sunshine_name = "Vidar";
