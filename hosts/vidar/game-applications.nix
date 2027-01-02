@@ -3,6 +3,7 @@
 let
   python = pkgs.python3.withPackages (ps: [
     ps.vdf
+    ps.pillow
   ]);
 
   appsFile = "/home/gaming/.config/sunshine/vidar-apps.json";
@@ -18,9 +19,9 @@ let
         }
         {
           name = "Steam Big Picture";
-          detached = [
-            "setsid /run/current-system/sw/bin/gamemoderun /run/current-system/sw/bin/nvidia-offload /run/current-system/sw/bin/steam -bigpicture"
-          ];
+          cmd = "/run/current-system/sw/bin/vidar-application bigpicture";
+          auto-detach = false;
+          wait-all = false;
           image-path = "steam.png";
         }
       ];
