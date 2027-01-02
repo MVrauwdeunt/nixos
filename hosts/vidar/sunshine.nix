@@ -73,6 +73,13 @@
 
   hardware.uinput.enable = true;
 
+  # Allow virtual DualSense controllers through UHID.
+  boot.kernelModules = [ "uhid" ];
+
+  services.udev.extraRules = ''
+    KERNEL=="uhid", GROUP:="uinput", MODE:="0660", OPTIONS+="static_node=uhid"
+  '';
+
   security.rtkit.enable = true;
 
   services.pipewire = {
